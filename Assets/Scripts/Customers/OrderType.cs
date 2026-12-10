@@ -37,13 +37,16 @@ namespace Indigo.Customers
             {
                 case OrderType.Espresso:   return new UnityEngine.Color(0.86f, 0.30f, 0.24f, 1f); // red
                 case OrderType.Cappuccino: return new UnityEngine.Color(0.33f, 0.60f, 0.95f, 1f); // blue
-                case OrderType.Latte:      return new UnityEngine.Color(0.98f, 0.80f, 0.36f, 1f); // yellow
+                case OrderType.Latte:      return new UnityEngine.Color(1.00f, 0.76f, 0.22f, 1f); // warm yellow (pale yellow read olive under the café light)
                 case OrderType.Americano:  return new UnityEngine.Color(0.66f, 0.45f, 0.92f, 1f); // purple
                 default: return UnityEngine.Color.white;
             }
         }
 
         public static string ShortCode(this OrderType t) => t.ToString().Substring(0, 1);
+
+        /// <summary>Drink silhouette (small cup, mug, foamed cup, layered glass); tint it with <see cref="Color"/>.</summary>
+        public static UnityEngine.Sprite Icon(this OrderType t) => Indigo.UI.UIIcons.Drink(t.ToString());
 
         /// <summary>How to make it, shown to the player.</summary>
         public static string Recipe(this OrderType t)
@@ -89,10 +92,11 @@ namespace Indigo.Customers
         {
             switch (s)
             {
-                case Satisfaction.Happy:   return new UnityEngine.Color(0.40f, 0.85f, 0.55f, 1f);
-                case Satisfaction.Neutral: return new UnityEngine.Color(0.36f, 0.78f, 0.95f, 1f);
-                case Satisfaction.Annoyed: return new UnityEngine.Color(0.98f, 0.74f, 0.30f, 1f);
-                case Satisfaction.Angry:   return new UnityEngine.Color(0.92f, 0.36f, 0.32f, 1f);
+                // green → yellow → orange → red, from the UI palette
+                case Satisfaction.Happy:   return Indigo.UI.UITheme.Success;
+                case Satisfaction.Neutral: return Indigo.UI.UITheme.Warning;
+                case Satisfaction.Annoyed: return Indigo.UI.UITheme.Accent;
+                case Satisfaction.Angry:   return Indigo.UI.UITheme.Danger;
                 default: return UnityEngine.Color.white;
             }
         }

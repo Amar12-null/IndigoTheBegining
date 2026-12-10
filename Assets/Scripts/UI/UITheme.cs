@@ -2,33 +2,76 @@ using UnityEngine;
 
 namespace Indigo.UI
 {
+    /// <summary>
+    /// Warm café look: espresso-brown surfaces, cream text, one caramel accent.
+    /// Every screen reads its colours, type sizes, radii and spacing from here.
+    /// </summary>
     public static class UITheme
     {
-        public static readonly Color Background      = new Color(0.07f, 0.08f, 0.10f, 0.92f);
-        public static readonly Color Panel           = new Color(0.12f, 0.13f, 0.16f, 0.95f);
-        public static readonly Color PanelLight      = new Color(0.18f, 0.19f, 0.22f, 1f);
-        public static readonly Color Accent          = new Color(0.36f, 0.78f, 0.95f, 1f);
-        public static readonly Color AccentHover     = new Color(0.50f, 0.86f, 1.00f, 1f);
-        public static readonly Color AccentPressed   = new Color(0.22f, 0.62f, 0.82f, 1f);
-        public static readonly Color TextPrimary     = new Color(0.96f, 0.97f, 0.98f, 1f);
-        public static readonly Color TextSecondary   = new Color(0.72f, 0.74f, 0.78f, 1f);
-        public static readonly Color KeyCapBg        = new Color(0.96f, 0.97f, 0.98f, 1f);
-        public static readonly Color KeyCapText      = new Color(0.10f, 0.11f, 0.14f, 1f);
+        // Surfaces
+        public static readonly Color Background    = Hex(0x231812, 0.93f); // HUD cards floating over the 3D scene
+        public static readonly Color Panel         = Hex(0x2E2019, 0.98f); // modal cards
+        public static readonly Color PanelLight    = Hex(0x47332A);        // rows, tracks, secondary buttons
+        public static readonly Color PanelHover    = Hex(0x5A4235);
+        public static readonly Color Scrim         = new Color(0.08f, 0.05f, 0.03f, 0.62f);
 
-        public const int FontTitle  = 64;
-        public const int FontHeader = 32;
-        public const int FontBody   = 20;
-        public const int FontSmall  = 16;
+        // Accent (caramel) and the text that sits on it
+        public static readonly Color Accent        = Hex(0xE8A15A);
+        public static readonly Color AccentHover   = Hex(0xF3B979);
+        public static readonly Color AccentPressed = Hex(0xC9823E);
+        public static readonly Color OnAccent      = Hex(0x2A1A10);
+
+        // Text
+        public static readonly Color TextPrimary   = Hex(0xF7ECDF);
+        public static readonly Color TextSecondary = Hex(0xCBB4A0);
+
+        // Status
+        public static readonly Color Success       = Hex(0x8FD18A);
+        public static readonly Color Warning       = Hex(0xF2C14E);
+        public static readonly Color Danger        = Hex(0xEC7A6A);
+
+        public static readonly Color KeyCapBg      = Hex(0xF7ECDF);
+        public static readonly Color KeyCapText    = Hex(0x2A1A10);
+
+        // Type scale
+        public const int FontTitle  = 88;
+        public const int FontHeader = 34;
+        public const int FontBody   = 22;
+        public const int FontSmall  = 17;
+
+        // Shape and spacing
+        public const int RadiusCard    = 22;
+        public const int RadiusControl = 14;
+        public const int RadiusChip    = 10;
+        public const float Margin      = 28f;  // distance of HUD cards from the screen edge
+        public const float Pad         = 20f;  // inner padding of cards
+        public const float Gap         = 12f;  // between sibling controls
 
         public static Font UIFont
         {
             get
             {
-                if (_font == null)
-                    _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (_font == null) _font = Resources.Load<Font>("Fonts/Nunito");
+                if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return _font;
             }
         }
         private static Font _font;
+
+        /// <summary>Real ExtraBold cut for headings, numbers and buttons (synthesised bold of the variable font is too faint).</summary>
+        public static Font UIFontBold
+        {
+            get
+            {
+                if (_fontBold == null) _fontBold = Resources.Load<Font>("Fonts/Nunito-ExtraBold");
+                return _fontBold != null ? _fontBold : UIFont;
+            }
+        }
+        private static Font _fontBold;
+
+        public static Color Hex(int rgb, float a = 1f) =>
+            new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, a);
+
+        public static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
     }
 }

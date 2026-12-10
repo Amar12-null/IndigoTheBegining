@@ -16,6 +16,7 @@ namespace Indigo.Shop
         private RectTransform _list;
         private bool _isOpen;
         private readonly List<GameObject> _rows = new List<GameObject>();
+        private Text _balanceLabel, _levelLabel;
 
         void Start()
         {
@@ -50,57 +51,50 @@ namespace Indigo.Shop
                 return;
             }
 
-            var dim = UIFactory.Panel("ShopDim", canvas, new Color(0f, 0f, 0f, 0.55f));
+            var dim = UIFactory.Panel("ShopDim", canvas, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
             _root = (RectTransform)dim.transform;
 
-            var panel = UIFactory.Panel("ShopPanel", _root, UITheme.Panel, 18);
-            var pRt = (RectTransform)panel.transform;
-            pRt.anchorMin = new Vector2(0.5f, 0.5f);
-            pRt.anchorMax = new Vector2(0.5f, 0.5f);
-            pRt.pivot     = new Vector2(0.5f, 0.5f);
-            pRt.sizeDelta = new Vector2(960, 560);
-            UIFactory.AddDropShadow(pRt, new Vector2(0, -6), 0.45f, 20, 14f);
+            const float w = 1000f, inset = 36f;
+            var card = UIFactory.Card("ShopPanel", _root, new Vector2(w, 640));
 
-            var caption = UIFactory.Label("Caption", panel.transform, "SHOP", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperCenter);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0.5f, 1);
-            cRt.anchoredPosition = new Vector2(0, -16);
-            cRt.sizeDelta = new Vector2(-40, 22);
+            var title = UIFactory.Label("Title", card, "Shop", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            title.font = UITheme.UIFontBold;
+            UIFactory.Place(title.rectTransform, 0f, 1f, new Vector2(inset, -32), new Vector2(300, 48));
 
-            var title = UIFactory.Label("Title", panel.transform, "Upgrades", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.UpperCenter);
-            title.fontStyle = FontStyle.Bold;
-            var tRt = title.rectTransform;
-            tRt.anchorMin = new Vector2(0, 1);
-            tRt.anchorMax = new Vector2(1, 1);
-            tRt.pivot     = new Vector2(0.5f, 1);
-            tRt.anchoredPosition = new Vector2(0, -38);
-            tRt.sizeDelta = new Vector2(-40, 40);
+            // What you can spend, right where you spend it
+            var stats = new GameObject("Stats", typeof(RectTransform));
+            stats.transform.SetParent(card, false);
+            UIFactory.Place((RectTransform)stats.transform, 1f, 1f, new Vector2(-inset, -32), new Vector2(300, 48));
+            var row = stats.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 10;
+            row.childAlignment = TextAnchor.MiddleRight;
+            row.childControlWidth = row.childControlHeight = false;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            var fit = stats.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            UIFactory.Icon("Star", stats.transform, UIIcons.Star, UITheme.Warning, 26);
+            _levelLabel = HeaderValue(stats.transform, "Level");
+            var spacer = new GameObject("Spacer", typeof(RectTransform));
+            spacer.transform.SetParent(stats.transform, false);
+            ((RectTransform)spacer.transform).sizeDelta = new Vector2(14, 10);
+            UIFactory.Icon("Coin", stats.transform, UIIcons.Coin, UITheme.Accent, 26);
+            _balanceLabel = HeaderValue(stats.transform, "Balance");
 
             var listGo = new GameObject("List", typeof(RectTransform));
-            listGo.transform.SetParent(panel.transform, false);
-            _list = (RectTransform)listGo.transform;
-            _list.anchorMin = new Vector2(0, 0);
-            _list.anchorMax = new Vector2(1, 1);
-            _list.pivot     = new Vector2(0.5f, 1);
-            _list.offsetMin = new Vector2(24, 80);
-            _list.offsetMax = new Vector2(-24, -90);
+            listGo.transform.SetParent(card, false);
+            _list = UIFactory.Place((RectTransform)listGo.transform, 0.5f, 1f, new Vector2(0, -104), new Vector2(w - 2 * inset, 420));
 
             var layout = listGo.AddComponent<GridLayoutGroup>();
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             layout.constraintCount = 2;
-            layout.cellSize = new Vector2(450, 80);
-            layout.spacing = new Vector2(12, 10);
+            layout.spacing = new Vector2(UITheme.Gap, UITheme.Gap);
+            layout.cellSize = new Vector2((w - 2 * inset - UITheme.Gap) / 2f, 96);
             layout.childAlignment = TextAnchor.UpperCenter;
 
-            var close = UIFactory.TextButton("Close", panel.transform, "Close (B)", new Vector2(220, 48));
-            var clRt = (RectTransform)close.transform;
-            clRt.anchorMin = new Vector2(0.5f, 0);
-            clRt.anchorMax = new Vector2(0.5f, 0);
-            clRt.pivot     = new Vector2(0.5f, 0);
-            clRt.anchoredPosition = new Vector2(0, 18);
+            var close = UIFactory.TextButton("Close", card, "Back to work  (B)", new Vector2(320, 56), primary: true);
+            UIFactory.Place((RectTransform)close.transform, 0.5f, 0f, new Vector2(0, 32), new Vector2(320, 56));
             close.onClick.AddListener(Close);
 
             BuildRows();
@@ -117,42 +111,18 @@ namespace Indigo.Shop
 
         GameObject BuildRow(UpgradeDef def)
         {
-            var row = UIFactory.Panel("Row_" + def.Id, _list, UITheme.PanelLight, 10);
-            var le = row.AddComponent<LayoutElement>();
-            le.preferredHeight = 76;
-            le.minHeight = 76;
+            var row = UIFactory.Panel("Row_" + def.Id, _list, UITheme.PanelLight, UITheme.RadiusControl);
 
-            var name = UIFactory.Label("Name", row.transform, def.Name, UITheme.FontBody, UITheme.TextPrimary, TextAnchor.UpperLeft);
-            name.fontStyle = FontStyle.Bold;
-            var nRt = name.rectTransform;
-            nRt.anchorMin = new Vector2(0, 1);
-            nRt.anchorMax = new Vector2(1, 1);
-            nRt.pivot     = new Vector2(0, 1);
-            nRt.anchoredPosition = new Vector2(18, -10);
-            nRt.sizeDelta = new Vector2(-150, 22);
+            var name = UIFactory.Label("Name", row.transform, def.Name, UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            name.font = UITheme.UIFontBold;
+            UIFactory.Place(name.rectTransform, 0f, 1f, new Vector2(UITheme.Pad, -16), new Vector2(270, 30));
 
             var desc = UIFactory.Label("Desc", row.transform, def.Description, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var dRt = desc.rectTransform;
-            dRt.anchorMin = new Vector2(0, 1);
-            dRt.anchorMax = new Vector2(1, 1);
-            dRt.pivot     = new Vector2(0, 1);
-            dRt.anchoredPosition = new Vector2(18, -36);
-            dRt.sizeDelta = new Vector2(-150, 32);
+            desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIFactory.Place(desc.rectTransform, 0f, 1f, new Vector2(UITheme.Pad, -50), new Vector2(270, 40));
 
-            var requires = UIFactory.Label("Req", row.transform, "Req Lv " + def.LevelRequired, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerLeft);
-            var rqRt = requires.rectTransform;
-            rqRt.anchorMin = new Vector2(0, 0);
-            rqRt.anchorMax = new Vector2(0, 0);
-            rqRt.pivot     = new Vector2(0, 0);
-            rqRt.anchoredPosition = new Vector2(18, 8);
-            rqRt.sizeDelta = new Vector2(200, 18);
-
-            var btn = UIFactory.TextButton("Buy", row.transform, "$" + def.Price, new Vector2(120, 48));
-            var btRt = (RectTransform)btn.transform;
-            btRt.anchorMin = new Vector2(1, 0.5f);
-            btRt.anchorMax = new Vector2(1, 0.5f);
-            btRt.pivot     = new Vector2(1, 0.5f);
-            btRt.anchoredPosition = new Vector2(-14, 0);
+            var btn = UIFactory.TextButton("Buy", row.transform, "$" + def.Price, new Vector2(132, 52), primary: true);
+            UIFactory.Place((RectTransform)btn.transform, 1f, 0.5f, new Vector2(-UITheme.Pad, 0), new Vector2(132, 52));
             btn.onClick.AddListener(() => OnBuy(def, btn));
 
             return row;
@@ -169,6 +139,7 @@ namespace Indigo.Shop
         void RefreshRows()
         {
             if (_list == null) return;
+            RefreshHeader();
             int i = 0;
             foreach (var def in Upgrades.Catalog)
             {
@@ -187,18 +158,44 @@ namespace Indigo.Shop
             var label = btn.GetComponentInChildren<Text>();
             if (Upgrades.IsOwned(def.Id))
             {
-                if (label != null) label.text = "OWNED";
-                btn.interactable = false;
+                SetButton(btn, label, "Owned", false, UITheme.Success);
                 return;
             }
             if (PlayerProgression.Level < def.LevelRequired)
             {
-                if (label != null) label.text = "Lv " + def.LevelRequired;
-                btn.interactable = false;
+                SetButton(btn, label, "Level " + def.LevelRequired, false, UITheme.TextSecondary);
                 return;
             }
-            if (label != null) label.text = "$" + def.Price;
-            btn.interactable = Upgrades.CanAfford(def);
+            bool afford = Upgrades.CanAfford(def);
+            SetButton(btn, label, "$" + def.Price, afford, afford ? UITheme.OnAccent : UITheme.TextSecondary);
+        }
+
+        static void SetButton(Button btn, Text label, string text, bool interactable, Color textColor)
+        {
+            btn.interactable = interactable;
+            if (label == null) return;
+            label.text = text;
+            label.color = textColor;
+        }
+
+        static Text HeaderValue(Transform parent, string name)
+        {
+            var t = UIFactory.Label(name, parent, "", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            t.font = UITheme.UIFontBold;
+            return t;
+        }
+
+        void RefreshHeader()
+        {
+            SetSized(_balanceLabel, "$" + MoneyManager.Balance);
+            SetSized(_levelLabel, "Level " + PlayerProgression.Level);
+        }
+
+        static void SetSized(Text t, string text)
+        {
+            if (t == null) return;
+            t.text = text;
+            t.rectTransform.sizeDelta = new Vector2(t.preferredWidth, 36);
         }
 
         Transform FindHudParent()
@@ -207,6 +204,8 @@ namespace Indigo.Shop
             if (gameUI == null) return null;
             return gameUI.transform.Find("GameUI_Canvas/HUD");
         }
+
+        public bool IsOpen => _isOpen;
 
         public void Toggle() { if (_isOpen) Close(); else Open(); }
 

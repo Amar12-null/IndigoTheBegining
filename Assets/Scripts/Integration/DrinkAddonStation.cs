@@ -83,16 +83,18 @@ namespace Indigo.Integration
             var s = transform.lossyScale;
             rt.localScale = new Vector3(0.004f / Mathf.Max(0.0001f, s.x), 0.004f / Mathf.Max(0.0001f, s.y), 0.004f / Mathf.Max(0.0001f, s.z));
 
-            var panel = UIFactory.Panel("Panel", go.transform, UITheme.Background, 12);
+            var panel = UIFactory.Panel("Panel", go.transform, UITheme.Background, UITheme.RadiusControl);
             UIFactory.StretchToParent((RectTransform)panel.transform);
-            var stripe = UIFactory.Panel("Stripe", panel.transform, result.Color(), 4);
-            var sRt = (RectTransform)stripe.transform;
-            sRt.anchorMin = new Vector2(0, 0); sRt.anchorMax = new Vector2(0, 1);
-            sRt.pivot = new Vector2(0, 0.5f); sRt.sizeDelta = new Vector2(8, 0);
 
-            var text = UIFactory.Label("Text", panel.transform, actionName.ToUpper() + "\n→ " + result.DisplayName(), UITheme.FontSmall, UITheme.TextPrimary, TextAnchor.MiddleCenter);
-            text.fontStyle = FontStyle.Bold;
-            UIFactory.StretchToParent(text.rectTransform);
+            // Same icon and colour as the order bubble, so the right jug is easy to spot
+            var icon = UIFactory.Badge("Icon", panel.transform, result.Icon(), result.Color(), 46);
+            UIFactory.Place(icon, 0f, 0.5f, new Vector2(10, 0), new Vector2(46, 46));
+
+            var action = UIFactory.Label("Action", panel.transform, actionName, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerLeft);
+            UIFactory.Place(action.rectTransform, 0f, 0.5f, new Vector2(62, 13), new Vector2(170, 22));
+            var drink = UIFactory.Label("Drink", panel.transform, result.DisplayName(), UITheme.FontBody, UITheme.TextPrimary, TextAnchor.UpperLeft);
+            drink.font = UITheme.UIFontBold;
+            UIFactory.Place(drink.rectTransform, 0f, 0.5f, new Vector2(62, -11), new Vector2(170, 28));
             _label = go.transform;
         }
 

@@ -12,6 +12,10 @@ namespace Indigo.Game
         private Image _timeFill;
         private RectTransform _timeFillRt;
         private float _trackWidth;
+        private RectTransform _clockRt;
+
+        /// <summary>Set while the tutorial holds the first day back; replaces the countdown text.</summary>
+        public static string Override;
 
         void Start()
         {
@@ -27,41 +31,25 @@ namespace Indigo.Game
                 return;
             }
 
-            var go = UIFactory.Panel("DayPanel", canvas, UITheme.Background, 16);
-            _panel = (RectTransform)go.transform;
-            _panel.anchorMin = new Vector2(0.5f, 1f);
-            _panel.anchorMax = new Vector2(0.5f, 1f);
-            _panel.pivot     = new Vector2(0.5f, 1f);
-            _panel.anchoredPosition = new Vector2(0, -24);
-            _panel.sizeDelta = new Vector2(360, 76);
+            const float w = 320f, h = 64f;
+            var go = UIFactory.Panel("DayPanel", canvas, UITheme.Background, UITheme.RadiusCard);
+            _panel = UIFactory.Place((RectTransform)go.transform, 0.5f, 1f, new Vector2(0, -UITheme.Margin), new Vector2(w, h));
+            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, 18, 10f);
+            _dayLabel = UIFactory.Label("Day", _panel, "Day 1", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            _dayLabel.font = UITheme.UIFontBold;
+            UIFactory.Place(_dayLabel.rectTransform, 0f, 1f, new Vector2(UITheme.Pad, -8), new Vector2(150, 28));
 
-            _dayLabel = UIFactory.Label("Day", _panel, "Day 1", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.UpperCenter);
-            _dayLabel.fontStyle = FontStyle.Bold;
-            var dRt = _dayLabel.rectTransform;
-            dRt.anchorMin = new Vector2(0, 1);
-            dRt.anchorMax = new Vector2(1, 1);
-            dRt.pivot     = new Vector2(0.5f, 1);
-            dRt.anchoredPosition = new Vector2(0, -6);
-            dRt.sizeDelta = new Vector2(-24, 36);
+            _timeLabel = UIFactory.Label("Time", _panel, "3:00", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleRight);
+            _timeLabel.font = UITheme.UIFontBold;
+            UIFactory.Place(_timeLabel.rectTransform, 1f, 1f, new Vector2(-UITheme.Pad, -8), new Vector2(150, 28));
 
-            _timeLabel = UIFactory.Label("Time", _panel, "3:00", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperCenter);
-            var tRt = _timeLabel.rectTransform;
-            tRt.anchorMin = new Vector2(0, 1);
-            tRt.anchorMax = new Vector2(1, 1);
-            tRt.pivot     = new Vector2(0.5f, 1);
-            tRt.anchoredPosition = new Vector2(0, -38);
-            tRt.sizeDelta = new Vector2(-24, 18);
+            var clock = UIFactory.Icon("Clock", _panel, UIIcons.Clock, UITheme.TextSecondary, 20);
+            _clockRt = UIFactory.Place(clock.rectTransform, 1f, 1f, new Vector2(-UITheme.Pad - 66, -12), new Vector2(20, 20));
 
-            _trackWidth = 320f;
+            _trackWidth = w - 2 * UITheme.Pad;
             var track = UIFactory.Panel("TimeTrack", _panel, UITheme.PanelLight, 4);
-            var trRt = (RectTransform)track.transform;
-            trRt.anchorMin = new Vector2(0.5f, 0);
-            trRt.anchorMax = new Vector2(0.5f, 0);
-            trRt.pivot     = new Vector2(0.5f, 0);
-            trRt.anchoredPosition = new Vector2(0, 10);
-            trRt.sizeDelta = new Vector2(_trackWidth, 6);
+            UIFactory.Place((RectTransform)track.transform, 0.5f, 0f, new Vector2(0, 14), new Vector2(_trackWidth, 8));
 
             var fill = UIFactory.Panel("TimeFill", track.transform, UITheme.Accent, 4);
             _timeFillRt = (RectTransform)fill.transform;
@@ -91,7 +79,8 @@ namespace Indigo.Game
             if (dm.Phase == DayManager.DayPhase.PreDay)
             {
                 int seconds = Mathf.CeilToInt(Mathf.Max(0f, dm.PreDayCountdown));
-                if (_timeLabel != null) _timeLabel.text = "Starts in " + seconds + "s";
+                if (_timeLabel != null) _timeLabel.text = Override ?? ("Opens in " + seconds + "s");
+                if (_clockRt != null) _clockRt.gameObject.SetActive(false);
                 if (_timeFillRt != null) _timeFillRt.sizeDelta = new Vector2(_trackWidth, 0f);
                 if (_timeFill != null) _timeFill.color = UITheme.Accent;
                 return;
@@ -101,14 +90,13 @@ namespace Indigo.Game
             int mins = Mathf.FloorToInt(t / 60f);
             int secs = Mathf.FloorToInt(t % 60f);
             if (_timeLabel != null) _timeLabel.text = $"{mins}:{secs:00}";
+            if (_clockRt != null) _clockRt.gameObject.SetActive(true);
 
             float frac = 1f - dm.DayFraction;
             if (_timeFillRt != null) _timeFillRt.sizeDelta = new Vector2(_trackWidth * frac, 0f);
             if (_timeFill != null)
             {
-                _timeFill.color = frac < 0.2f
-                    ? new Color(0.92f, 0.36f, 0.32f, 1f)
-                    : (frac < 0.45f ? new Color(0.98f, 0.74f, 0.30f, 1f) : UITheme.Accent);
+                _timeFill.color = frac < 0.2f ? UITheme.Danger : (frac < 0.45f ? UITheme.Warning : UITheme.Accent);
             }
         }
     }

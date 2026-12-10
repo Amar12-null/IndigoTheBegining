@@ -6,8 +6,7 @@ namespace Indigo.UI
     [RequireComponent(typeof(RawImage))]
     public class UIBackgroundBlur : MonoBehaviour
     {
-        public Color tint = new Color(0.55f, 0.58f, 0.62f, 1f);
-        public int   downscale = 10;
+        public Color tint = new Color(0.62f, 0.55f, 0.50f, 1f); // warm, darkened
 
         RawImage _image;
         RenderTexture _rt;
@@ -24,18 +23,33 @@ namespace Indigo.UI
                 return;
             }
 
-            int w = Mathf.Max(64, Screen.width / Mathf.Max(2, downscale));
-            int h = Mathf.Max(64, Screen.height / Mathf.Max(2, downscale));
-            if (_rt == null || _rt.width != w || _rt.height != h)
-            {
-                if (_rt != null) _rt.Release();
-                _rt = new RenderTexture(w, h, 16) { filterMode = FilterMode.Bilinear };
-            }
-
+            // Render at half size, then halve with bilinear blits: each step averages 2x2, so the result is a
+            // soft blur instead of the blocky mosaic a single tiny render gives.
+            int w = Mathf.Max(64, Screen.width / 2);
+            int h = Mathf.Max(64, Screen.height / 2);
+            var full = RenderTexture.GetTemporary(w, h, 16);
             var prev = cam.targetTexture;
-            cam.targetTexture = _rt;
+            cam.targetTexture = full;
             cam.Render();
             cam.targetTexture = prev;
+
+            var src = full;
+            for (int i = 0; i < 3; i++)
+            {
+                var dst = RenderTexture.GetTemporary(Mathf.Max(16, src.width / 2), Mathf.Max(16, src.height / 2), 0);
+                dst.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(src, dst);
+                RenderTexture.ReleaseTemporary(src);
+                src = dst;
+            }
+
+            if (_rt == null || _rt.width != src.width || _rt.height != src.height)
+            {
+                if (_rt != null) _rt.Release();
+                _rt = new RenderTexture(src.width, src.height, 0) { filterMode = FilterMode.Bilinear };
+            }
+            Graphics.Blit(src, _rt);
+            RenderTexture.ReleaseTemporary(src);
 
             _image.texture = _rt;
             _image.color   = tint;

@@ -22,6 +22,7 @@ namespace Indigo.Customers
             BuildPanel();
             MoneyManager.OnBalanceChanged += HandleBalance;
             MoneyManager.OnTipReceived += HandleTip;
+            MoneyManager.OnAngryLeave += HandleLost;
             Refresh();
         }
 
@@ -29,7 +30,10 @@ namespace Indigo.Customers
         {
             MoneyManager.OnBalanceChanged -= HandleBalance;
             MoneyManager.OnTipReceived -= HandleTip;
+            MoneyManager.OnAngryLeave -= HandleLost;
         }
+
+        void HandleLost(Vector3 _) { Refresh(); }
 
         void BuildPanel()
         {
@@ -40,48 +44,20 @@ namespace Indigo.Customers
                 return;
             }
 
-            var go = UIFactory.Panel("MoneyPanel", canvas, UITheme.Background, 16);
-            _panel = (RectTransform)go.transform;
-            _panel.anchorMin = new Vector2(1f, 1f);
-            _panel.anchorMax = new Vector2(1f, 1f);
-            _panel.pivot     = new Vector2(1f, 1f);
-            _panel.anchoredPosition = new Vector2(-24, -24);
-            _panel.sizeDelta = new Vector2(240, 92);
+            var go = UIFactory.Panel("MoneyPanel", canvas, UITheme.Background, UITheme.RadiusCard);
+            _panel = UIFactory.Place((RectTransform)go.transform, 1f, 1f,
+                new Vector2(-UITheme.Margin, -UITheme.Margin), new Vector2(300, 64));
+            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, 18, 10f);
-
-            var accent = UIFactory.Panel("Accent", _panel, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 0);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 0.5f);
-            aRt.sizeDelta = new Vector2(4, 0);
-            aRt.anchoredPosition = Vector2.zero;
-
-            var caption = UIFactory.Label("Caption", _panel, "TIPS", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(16, -10);
-            cRt.sizeDelta = new Vector2(-24, 18);
+            var icon = UIFactory.Icon("Coin", _panel, UIIcons.Coin, UITheme.Accent, 30);
+            UIFactory.Place(icon.rectTransform, 0f, 0.5f, new Vector2(UITheme.Pad, 0), new Vector2(30, 30));
 
             _amountLabel = UIFactory.Label("Amount", _panel, currencyPrefix + "0", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
-            _amountLabel.fontStyle = FontStyle.Bold;
-            var lRt = _amountLabel.rectTransform;
-            lRt.anchorMin = new Vector2(0, 0);
-            lRt.anchorMax = new Vector2(1, 1);
-            lRt.pivot     = new Vector2(0, 0.5f);
-            lRt.anchoredPosition = new Vector2(16, -2);
-            lRt.sizeDelta = new Vector2(-28, -28);
+            _amountLabel.font = UITheme.UIFontBold;
+            UIFactory.Place(_amountLabel.rectTransform, 0f, 0.5f, new Vector2(UITheme.Pad + 42, 1), new Vector2(120, 40));
 
-            _statsLabel = UIFactory.Label("Stats", _panel, "Served 0 · Lost 0", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerLeft);
-            var sRt = _statsLabel.rectTransform;
-            sRt.anchorMin = new Vector2(0, 0);
-            sRt.anchorMax = new Vector2(1, 0);
-            sRt.pivot     = new Vector2(0, 0);
-            sRt.anchoredPosition = new Vector2(16, 8);
-            sRt.sizeDelta = new Vector2(-24, 18);
+            _statsLabel = UIFactory.Label("Stats", _panel, "", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleRight);
+            UIFactory.Place(_statsLabel.rectTransform, 1f, 0.5f, new Vector2(-UITheme.Pad, 0), new Vector2(120, 40));
         }
 
         Transform FindHudParent()
@@ -117,7 +93,7 @@ namespace Indigo.Customers
         void Refresh()
         {
             if (_amountLabel != null) _amountLabel.text = currencyPrefix + MoneyManager.Balance;
-            if (_statsLabel != null)  _statsLabel.text  = $"Served {MoneyManager.CustomersServed} · Lost {MoneyManager.CustomersLost}";
+            if (_statsLabel != null)  _statsLabel.text  = MoneyManager.CustomersServed + " served\n" + MoneyManager.CustomersLost + " lost";
         }
     }
 }

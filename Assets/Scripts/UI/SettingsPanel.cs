@@ -31,90 +31,70 @@ namespace Indigo.UI
             UIFactory.StretchToParent((RectTransform)blurGo.transform);
             _blur = blurGo.AddComponent<UIBackgroundBlur>();
 
-            var dim = UIFactory.Panel("Dim", root.transform, new Color(0f, 0f, 0f, 0.45f));
+            var dim = UIFactory.Panel("Dim", root.transform, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
 
-            var card = UIFactory.Panel("Card", root.transform, UITheme.Panel, 20);
-            _cardRt = (RectTransform)card.transform;
-            _cardRt.anchorMin = new Vector2(0.5f, 0.5f);
-            _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            _cardRt.pivot     = new Vector2(0.5f, 0.5f);
-            _cardRt.sizeDelta = new Vector2(520, 460);
-            UIFactory.AddDropShadow(_cardRt, new Vector2(0, -8), 0.45f, 24, 18f);
+            _cardRt = UIFactory.Card("Card", root.transform, new Vector2(CardW, 476));
 
-            var title = UIFactory.Label("Title", card.transform, "SETTINGS", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.UpperLeft);
-            title.fontStyle = FontStyle.Bold;
-            var titleRt = title.rectTransform;
-            titleRt.anchorMin = new Vector2(0, 1);
-            titleRt.anchorMax = new Vector2(1, 1);
-            titleRt.pivot     = new Vector2(0, 1);
-            titleRt.anchoredPosition = new Vector2(32, -28);
-            titleRt.sizeDelta = new Vector2(-64, 40);
+            var title = UIFactory.Label("Title", _cardRt, "Settings", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            title.font = UITheme.UIFontBold;
+            UIFactory.Place(title.rectTransform, 0f, 1f, new Vector2(Inset, -32), new Vector2(CardW - 2 * Inset, 44));
 
-            var accent = UIFactory.Panel("Accent", card.transform, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 1);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 1);
-            aRt.anchoredPosition = new Vector2(32, -76);
-            aRt.sizeDelta = new Vector2(48, 3);
-
-            AddSliderRow(card.transform, "Master Volume", -110, 0f, 1f, SettingsService.MasterVolume,
+            AddSliderRow(_cardRt, "Master volume", -100, 0f, 1f, SettingsService.MasterVolume,
                 v => SettingsService.MasterVolume = v, v => Mathf.RoundToInt(v * 100f) + "%");
 
-            AddSliderRow(card.transform, "Mouse Sensitivity", -180, 0.5f, 8f, SettingsService.MouseSensitivity,
+            AddSliderRow(_cardRt, "Mouse sensitivity", -164, 0.5f, 8f, SettingsService.MouseSensitivity,
                 v => SettingsService.MouseSensitivity = v, v => v.ToString("0.0"));
 
-            AddToggleRow(card.transform, "Fullscreen", -250, SettingsService.Fullscreen,
+            AddToggleRow(_cardRt, "Fullscreen", -228, SettingsService.Fullscreen,
                 v => SettingsService.Fullscreen = v);
 
-            var back = UIFactory.TextButton("BackButton", card.transform, "Back", new Vector2(160, 48));
-            var backRt = back.GetComponent<RectTransform>();
-            backRt.anchorMin = new Vector2(0.5f, 0);
-            backRt.anchorMax = new Vector2(0.5f, 0);
-            backRt.pivot     = new Vector2(0.5f, 0);
-            backRt.anchoredPosition = new Vector2(0, 32);
+            AddTutorialRow(_cardRt, -292);
+
+            var back = UIFactory.TextButton("BackButton", _cardRt, "Done", new Vector2(CardW - 2 * Inset, 56), primary: true);
+            UIFactory.Place(back.GetComponent<RectTransform>(), 0.5f, 0f, new Vector2(0, 32), new Vector2(CardW - 2 * Inset, 56));
             back.onClick.AddListener(Close);
 
             _cg.alpha = 0f;
             _root.SetActive(false);
         }
 
+        const float CardW = 560f, Inset = 36f, LabelW = 210f, ValueW = 64f, RowH = 52f;
+
+        RectTransform Row(Transform parent, string name, float yOffset)
+        {
+            var row = new GameObject(name, typeof(RectTransform));
+            row.transform.SetParent(parent, false);
+            return UIFactory.Place((RectTransform)row.transform, 0.5f, 1f, new Vector2(0, yOffset), new Vector2(CardW - 2 * Inset, RowH));
+        }
+
+        static Text RowLabel(Transform row, string text)
+        {
+            var label = UIFactory.Label("Label", row, text, UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            var rt = label.rectTransform;
+            rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 0.5f);
+            rt.anchoredPosition = Vector2.zero; rt.sizeDelta = new Vector2(LabelW, 0);
+            return label;
+        }
+
         void AddSliderRow(Transform parent, string labelText, float yOffset, float min, float max, float value,
                           System.Action<float> onChange, System.Func<float, string> formatter)
         {
-            var row = new GameObject(labelText, typeof(RectTransform));
-            row.transform.SetParent(parent, false);
-            var rRt = (RectTransform)row.transform;
-            rRt.anchorMin = new Vector2(0, 1);
-            rRt.anchorMax = new Vector2(1, 1);
-            rRt.pivot     = new Vector2(0.5f, 1);
-            rRt.anchoredPosition = new Vector2(0, yOffset);
-            rRt.sizeDelta = new Vector2(-64, 56);
+            var row = Row(parent, labelText, yOffset);
+            RowLabel(row, labelText);
 
-            var label = UIFactory.Label("Label", row.transform, labelText, UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
-            var lRt = label.rectTransform;
-            lRt.anchorMin = new Vector2(0, 0);
-            lRt.anchorMax = new Vector2(0, 1);
-            lRt.pivot     = new Vector2(0, 0.5f);
-            lRt.anchoredPosition = new Vector2(0, 0);
-            lRt.sizeDelta = new Vector2(220, 0);
-
-            var valueLabel = UIFactory.Label("Value", row.transform, formatter(value), UITheme.FontBody, UITheme.Accent, TextAnchor.MiddleRight);
+            var valueLabel = UIFactory.Label("Value", row, formatter(value), UITheme.FontBody, UITheme.Accent, TextAnchor.MiddleRight);
+            valueLabel.font = UITheme.UIFontBold;
             var vRt = valueLabel.rectTransform;
-            vRt.anchorMin = new Vector2(1, 0);
-            vRt.anchorMax = new Vector2(1, 1);
-            vRt.pivot     = new Vector2(1, 0.5f);
-            vRt.anchoredPosition = new Vector2(0, 0);
-            vRt.sizeDelta = new Vector2(80, 0);
+            vRt.anchorMin = new Vector2(1, 0); vRt.anchorMax = new Vector2(1, 1); vRt.pivot = new Vector2(1, 0.5f);
+            vRt.anchoredPosition = Vector2.zero; vRt.sizeDelta = new Vector2(ValueW, 0);
 
-            var slider = UIFactory.HorizontalSlider("Slider", row.transform, new Vector2(220, 32), min, max, value);
+            // Slider fills the space between label and value, so the two can never overlap
+            var slider = UIFactory.HorizontalSlider("Slider", row, new Vector2(100, 32), min, max, value);
             var sRt = (RectTransform)slider.transform;
-            sRt.anchorMin = new Vector2(0.5f, 0.5f);
-            sRt.anchorMax = new Vector2(0.5f, 0.5f);
-            sRt.pivot     = new Vector2(0.5f, 0.5f);
-            sRt.anchoredPosition = new Vector2(20, 0);
-            sRt.sizeDelta = new Vector2(220, 32);
+            sRt.anchorMin = new Vector2(0, 0.5f); sRt.anchorMax = new Vector2(1, 0.5f); sRt.pivot = new Vector2(0.5f, 0.5f);
+            sRt.offsetMin = new Vector2(LabelW + 8, -16);
+            sRt.offsetMax = new Vector2(-(ValueW + 16), 16);
 
             slider.onValueChanged.AddListener(v =>
             {
@@ -125,30 +105,28 @@ namespace Indigo.UI
 
         void AddToggleRow(Transform parent, string labelText, float yOffset, bool value, System.Action<bool> onChange)
         {
-            var row = new GameObject(labelText, typeof(RectTransform));
-            row.transform.SetParent(parent, false);
-            var rRt = (RectTransform)row.transform;
-            rRt.anchorMin = new Vector2(0, 1);
-            rRt.anchorMax = new Vector2(1, 1);
-            rRt.pivot     = new Vector2(0.5f, 1);
-            rRt.anchoredPosition = new Vector2(0, yOffset);
-            rRt.sizeDelta = new Vector2(-64, 40);
+            var row = Row(parent, labelText, yOffset);
+            RowLabel(row, labelText);
 
-            var label = UIFactory.Label("Label", row.transform, labelText, UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
-            var lRt = label.rectTransform;
-            lRt.anchorMin = new Vector2(0, 0);
-            lRt.anchorMax = new Vector2(0, 1);
-            lRt.pivot     = new Vector2(0, 0.5f);
-            lRt.sizeDelta = new Vector2(220, 0);
-
-            var toggle = UIFactory.CheckboxToggle("Toggle", row.transform, labelText, value);
-            var tRt = (RectTransform)toggle.transform;
-            tRt.anchorMin = new Vector2(1, 0.5f);
-            tRt.anchorMax = new Vector2(1, 0.5f);
-            tRt.pivot     = new Vector2(1, 0.5f);
-            tRt.anchoredPosition = new Vector2(0, 0);
-            tRt.sizeDelta = new Vector2(32, 32);
+            var toggle = UIFactory.CheckboxToggle("Toggle", row, labelText, value);
+            UIFactory.Place((RectTransform)toggle.transform, 1f, 0.5f, Vector2.zero, new Vector2(32, 32));
             toggle.onValueChanged.AddListener(v => onChange(v));
+        }
+
+        void AddTutorialRow(Transform parent, float yOffset)
+        {
+            var row = Row(parent, "Tutorial", yOffset);
+            RowLabel(row, "Tutorial");
+
+            var btn = UIFactory.TextButton("ReplayTutorial", row, "Replay tutorial", new Vector2(220, 44));
+            UIFactory.Place(btn.GetComponent<RectTransform>(), 1f, 0.5f, Vector2.zero, new Vector2(220, 44));
+            var label = btn.GetComponentInChildren<Text>();
+            btn.onClick.AddListener(() =>
+            {
+                bool now = Indigo.Game.TutorialHUD.Replay();
+                label.text = now ? "Starts on resume" : "Plays next game";
+                btn.interactable = false;
+            });
         }
 
         public void Open()

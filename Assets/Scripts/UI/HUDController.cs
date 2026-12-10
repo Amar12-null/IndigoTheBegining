@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Indigo.Customers;
 
 namespace Indigo.UI
 {
@@ -10,10 +11,12 @@ namespace Indigo.UI
         private Text          _promptKeyLabel;
         private Text          _promptText;
         private UIPulse       _promptPulse;
+        private LayoutElement _promptKeyLayout;
 
         private RectTransform _heldPanel;
         private Text          _heldTitle;
         private Text          _heldState;
+        private Image         _heldIcon, _heldBadge;
 
         public void Build(RectTransform parent)
         {
@@ -33,16 +36,11 @@ namespace Indigo.UI
 
         void BuildPrompt(RectTransform parent)
         {
-            var go = UIFactory.Panel("InteractionPrompt", parent, UITheme.Background, 14);
-            _promptPanel = (RectTransform)go.transform;
-            _promptPanel.anchorMin = new Vector2(0.5f, 0f);
-            _promptPanel.anchorMax = new Vector2(0.5f, 0f);
-            _promptPanel.pivot     = new Vector2(0.5f, 0f);
-            _promptPanel.anchoredPosition = new Vector2(0, 120);
-            _promptPanel.sizeDelta = new Vector2(360, 56);
+            var go = UIFactory.Panel("InteractionPrompt", parent, UITheme.Background, UITheme.RadiusControl + 4);
+            _promptPanel = UIFactory.Place((RectTransform)go.transform, 0.5f, 0f, new Vector2(0, 96), new Vector2(360, 60));
 
             var layout = go.AddComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(16, 18, 12, 12);
+            layout.padding = new RectOffset(12, 22, 12, 12);
             layout.spacing = 12;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlHeight = true;
@@ -57,12 +55,13 @@ namespace Indigo.UI
             _promptKey = UIFactory.KeyCap("Key", go.transform, "E");
             var keyRt = (RectTransform)_promptKey.transform;
             keyRt.sizeDelta = new Vector2(36, 36);
-            var keyLayout = _promptKey.AddComponent<LayoutElement>();
-            keyLayout.preferredWidth  = 36;
-            keyLayout.preferredHeight = 36;
+            _promptKeyLayout = _promptKey.AddComponent<LayoutElement>();
+            _promptKeyLayout.preferredWidth  = 36;
+            _promptKeyLayout.preferredHeight = 36;
             _promptKeyLabel = _promptKey.GetComponentInChildren<Text>();
 
             _promptText = UIFactory.Label("Text", go.transform, "", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            _promptText.font = UITheme.UIFontBold;
             var textLayout = _promptText.gameObject.AddComponent<LayoutElement>();
             textLayout.preferredHeight = 36;
 
@@ -78,48 +77,21 @@ namespace Indigo.UI
 
         void BuildHeldCard(RectTransform parent)
         {
-            var go = UIFactory.Panel("HeldItemCard", parent, UITheme.Background, 16);
-            _heldPanel = (RectTransform)go.transform;
-            _heldPanel.anchorMin = new Vector2(1f, 0f);
-            _heldPanel.anchorMax = new Vector2(1f, 0f);
-            _heldPanel.pivot     = new Vector2(1f, 0f);
-            _heldPanel.anchoredPosition = new Vector2(-24, 24);
-            _heldPanel.sizeDelta = new Vector2(240, 76);
+            var go = UIFactory.Panel("HeldItemCard", parent, UITheme.Background, UITheme.RadiusCard);
+            _heldPanel = UIFactory.Place((RectTransform)go.transform, 1f, 0f, new Vector2(-UITheme.Margin, UITheme.Margin), new Vector2(300, 72));
+            UIFactory.AddDropShadow(_heldPanel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            UIFactory.AddDropShadow(_heldPanel, new Vector2(0, -4), 0.35f, 18, 10f);
+            var badge = UIFactory.Badge("Icon", go.transform, UIIcons.Dot, UITheme.PanelLight, 44);
+            UIFactory.Place(badge, 0f, 0.5f, new Vector2(UITheme.Pad - 4, 0), new Vector2(44, 44));
+            _heldBadge = badge.GetComponent<Image>();
+            _heldIcon = badge.Find("Glyph").GetComponent<Image>();
 
-            var accent = UIFactory.Panel("Accent", go.transform, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 0);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 0.5f);
-            aRt.sizeDelta = new Vector2(4, 0);
-            aRt.anchoredPosition = Vector2.zero;
+            _heldTitle = UIFactory.Label("Title", go.transform, "Nothing", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.LowerLeft);
+            _heldTitle.font = UITheme.UIFontBold;
+            UIFactory.Place(_heldTitle.rectTransform, 0f, 0.5f, new Vector2(UITheme.Pad + 52, 12), new Vector2(210, 28));
 
-            var caption = UIFactory.Label("Caption", go.transform, "HOLDING", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(16, -10);
-            cRt.sizeDelta = new Vector2(-24, 18);
-
-            _heldTitle = UIFactory.Label("Title", go.transform, "Nothing", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.UpperLeft);
-            _heldTitle.fontStyle = FontStyle.Bold;
-            var tRt = _heldTitle.rectTransform;
-            tRt.anchorMin = new Vector2(0, 1);
-            tRt.anchorMax = new Vector2(1, 1);
-            tRt.pivot     = new Vector2(0, 1);
-            tRt.anchoredPosition = new Vector2(16, -28);
-            tRt.sizeDelta = new Vector2(-24, 24);
-
-            _heldState = UIFactory.Label("State", go.transform, "", UITheme.FontSmall, UITheme.Accent, TextAnchor.LowerLeft);
-            var sRt = _heldState.rectTransform;
-            sRt.anchorMin = new Vector2(0, 0);
-            sRt.anchorMax = new Vector2(1, 0);
-            sRt.pivot     = new Vector2(0, 0);
-            sRt.anchoredPosition = new Vector2(16, 10);
-            sRt.sizeDelta = new Vector2(-24, 18);
+            _heldState = UIFactory.Label("State", go.transform, "", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
+            UIFactory.Place(_heldState.rectTransform, 0f, 0.5f, new Vector2(UITheme.Pad + 52, -12), new Vector2(210, 24));
 
             _heldPanel.gameObject.SetActive(false);
         }
@@ -133,6 +105,9 @@ namespace Indigo.UI
             }
             _promptPanel.gameObject.SetActive(true);
             _promptKeyLabel.text = string.IsNullOrEmpty(key) ? "E" : key;
+            float w = UIFactory.KeyCapWidth(_promptKeyLabel.text);
+            _promptKeyLayout.preferredWidth = w;
+            ((RectTransform)_promptKey.transform).sizeDelta = new Vector2(w, 36);
             _promptText.text = text;
         }
 
@@ -145,7 +120,20 @@ namespace Indigo.UI
             }
             _heldPanel.gameObject.SetActive(true);
             _heldTitle.text = name;
-            _heldState.text = string.IsNullOrEmpty(state) ? "" : state.ToUpperInvariant();
+            _heldState.text = string.IsNullOrEmpty(state) ? "In your hand" : state;
+
+            // A drink shows its own silhouette and colour, anything else a neutral dot
+            var drink = DrinkFromLabel(name);
+            _heldIcon.sprite  = drink.HasValue ? drink.Value.Icon() : UIIcons.Espresso;
+            _heldBadge.color  = drink.HasValue ? drink.Value.Color() : UITheme.TextSecondary; // empty cup: neutral
+            _heldState.color = drink.HasValue && state == "Ready to serve" ? UITheme.Success : UITheme.TextSecondary;
+        }
+
+        static Indigo.Customers.OrderType? DrinkFromLabel(string label)
+        {
+            foreach (Indigo.Customers.OrderType t in System.Enum.GetValues(typeof(Indigo.Customers.OrderType)))
+                if (label.Contains(t.DisplayName())) return t;
+            return null;
         }
     }
 }

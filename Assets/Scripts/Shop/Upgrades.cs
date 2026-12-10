@@ -28,14 +28,14 @@ namespace Indigo.Shop
     {
         public static readonly UpgradeDef[] Catalog =
         {
-            new UpgradeDef { Id = UpgradeId.TipJar,           Name = "Tip Jar",            Description = "+25% napojnice na svaku narudžbu", Price = 25,  LevelRequired = 1 },
-            new UpgradeDef { Id = UpgradeId.ComfyChairs,      Name = "Comfy Chairs",       Description = "+10s strpljenja kod novih gostiju", Price = 50,  LevelRequired = 2 },
-            new UpgradeDef { Id = UpgradeId.ReputationSign,   Name = "Reputation Sign",    Description = "Gosti su sretni duže (lakše dobiti Happy tier)", Price = 75,  LevelRequired = 3 },
-            new UpgradeDef { Id = UpgradeId.MarketingPosters, Name = "Marketing Posters",  Description = "+1 maksimalan broj istovremenih gostiju", Price = 120, LevelRequired = 5 },
-            new UpgradeDef { Id = UpgradeId.MenuCappuccino,   Name = "Menu: Cappuccino",   Description = "Gosti počinju naručivati Cappuccino ($5)", Price = 20,  LevelRequired = 2 },
-            new UpgradeDef { Id = UpgradeId.MenuLatte,        Name = "Menu: Latte",        Description = "Gosti počinju naručivati Latte ($6)", Price = 45,  LevelRequired = 3 },
-            new UpgradeDef { Id = UpgradeId.ElectricGrinder,  Name = "Electric Grinder",   Description = "Mljevenje 40% brže", Price = 40,  LevelRequired = 2 },
-            new UpgradeDef { Id = UpgradeId.ProMachine,       Name = "Pro Espresso Machine", Description = "Kuhanje 40% brže", Price = 90,  LevelRequired = 4 },
+            new UpgradeDef { Id = UpgradeId.TipJar,           Name = "Tip Jar",            Description = "+25% tips on every order", Price = 25,  LevelRequired = 1 },
+            new UpgradeDef { Id = UpgradeId.ComfyChairs,      Name = "Comfy Chairs",       Description = "New guests wait 10 s longer", Price = 50,  LevelRequired = 2 },
+            new UpgradeDef { Id = UpgradeId.ReputationSign,   Name = "Reputation Sign",    Description = "Guests stay happy longer", Price = 75,  LevelRequired = 3 },
+            new UpgradeDef { Id = UpgradeId.MarketingPosters, Name = "Marketing Posters",  Description = "One more guest at a time", Price = 120, LevelRequired = 5 },
+            new UpgradeDef { Id = UpgradeId.MenuCappuccino,   Name = "Menu: Cappuccino",   Description = "Adds Cappuccino to the menu ($5)", Price = 20,  LevelRequired = 2 },
+            new UpgradeDef { Id = UpgradeId.MenuLatte,        Name = "Menu: Latte",        Description = "Adds Latte to the menu ($6)", Price = 45,  LevelRequired = 3 },
+            new UpgradeDef { Id = UpgradeId.ElectricGrinder,  Name = "Electric Grinder",   Description = "Grinding is 40% faster", Price = 40,  LevelRequired = 2 },
+            new UpgradeDef { Id = UpgradeId.ProMachine,       Name = "Pro Espresso Machine", Description = "Brewing is 40% faster", Price = 90,  LevelRequired = 4 },
         };
 
         private static readonly HashSet<UpgradeId> _owned = new HashSet<UpgradeId>();

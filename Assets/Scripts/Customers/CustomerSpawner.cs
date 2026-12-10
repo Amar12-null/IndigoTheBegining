@@ -52,16 +52,17 @@ namespace Indigo.Customers
             return dm.IsSpawningAllowed();
         }
 
-        void SpawnOne()
+        public Customer SpawnOne()
         {
             if (customerPrefab == null || spawnPoint == null)
             {
                 Debug.LogWarning("CustomerSpawner: prefab ili spawnPoint nije postavljen.");
-                return;
+                return null;
             }
             var c = Instantiate(customerPrefab, spawnPoint.position, spawnPoint.rotation);
             c.Init(exitPoint);
             _active.Add(c);
+            return c;
         }
 
         void ScheduleNext()

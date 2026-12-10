@@ -53,7 +53,7 @@ namespace Indigo.Integration
         {
             drinkType = t;
             ApplyVisual();
-            if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
+            if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready to serve" : "Fill it at the machine");
         }
 
         void Update()
@@ -65,7 +65,7 @@ namespace Indigo.Integration
                 if (nowInHand != _inHand)
                 {
                     _inHand = nowInHand;
-                    if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
+                    if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready to serve" : "Fill it at the machine");
                     else if (UIEvents.CurrentHeldName == Label) UIEvents.ClearHeldItem();
                 }
             }
@@ -73,7 +73,7 @@ namespace Indigo.Integration
             if (!_visualApplied || _lastFilled != HasDrink || _lastType != drinkType)
             {
                 ApplyVisual();
-                if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
+                if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready to serve" : "Fill it at the machine");
             }
         }
 
@@ -145,6 +145,59 @@ namespace Indigo.Integration
                     SetColor(foamRenderer, new Color(0.97f, 0.95f, 0.90f));
                 }
             }
+
+            ApplyDecoration(filled ? drinkType : (OrderType?)null);
+        }
+
+        // Garnish that makes each drink readable from across the room: cocoa dusting on a cappuccino, a straw in a latte.
+        Renderer _cocoa, _straw;
+
+        void ApplyDecoration(OrderType? drink)
+        {
+            bool cocoa = drink == OrderType.Cappuccino && foamRenderer != null;
+            bool straw = drink == OrderType.Latte && cupRenderer != null;
+            if (_cocoa != null) _cocoa.gameObject.SetActive(cocoa);
+            if (_straw != null) _straw.gameObject.SetActive(straw);
+
+            if (cocoa)
+            {
+                if (_cocoa == null) _cocoa = MakeGarnish("Cocoa", PrimitiveType.Cylinder);
+                var fb = foamRenderer.bounds;
+                float d = Mathf.Min(fb.size.x, fb.size.z) * 0.5f;
+                _cocoa.transform.position = new Vector3(fb.center.x, fb.max.y, fb.center.z);
+                SetWorldScale(_cocoa.transform, new Vector3(d, 0.003f, d)); // flat dusting disc (cylinder is 2 units tall)
+                SetColor(_cocoa, new Color(0.36f, 0.20f, 0.10f));
+            }
+            if (straw)
+            {
+                if (_straw == null) _straw = MakeGarnish("Straw", PrimitiveType.Cylinder);
+                var cb = cupRenderer.bounds;
+                float h = cb.size.y;
+                float r = Mathf.Min(cb.size.x, cb.size.z) * 0.07f;
+                // leaning against the rim, poking out above the glass
+                _straw.transform.rotation = transform.rotation * Quaternion.Euler(0f, 0f, 14f);
+                _straw.transform.position = cb.center + transform.right * (cb.extents.x * 0.35f) + Vector3.up * (h * 0.32f);
+                SetWorldScale(_straw.transform, new Vector3(r, h * 0.62f, r)); // cylinder is 2 units tall
+                SetColor(_straw, Indigo.UI.UITheme.Accent);
+            }
+        }
+
+        Renderer MakeGarnish(string name, PrimitiveType shape)
+        {
+            var go = GameObject.CreatePrimitive(shape);
+            go.name = name;
+            Destroy(go.GetComponent<Collider>()); // decoration only, must not block pickups or triggers
+            go.transform.SetParent(transform, true);
+            var r = go.GetComponent<Renderer>();
+            if (liquidRenderer != null) r.sharedMaterial = liquidRenderer.sharedMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return r;
+        }
+
+        static void SetWorldScale(Transform t, Vector3 world)
+        {
+            var p = t.parent != null ? t.parent.lossyScale : Vector3.one;
+            t.localScale = new Vector3(world.x / Mathf.Max(1e-5f, p.x), world.y / Mathf.Max(1e-5f, p.y), world.z / Mathf.Max(1e-5f, p.z));
         }
 
         void SetColor(Renderer r, Color c)

@@ -36,51 +36,31 @@ namespace Indigo.UI
             UIFactory.StretchToParent((RectTransform)blurGo.transform);
             _blur = blurGo.AddComponent<UIBackgroundBlur>();
 
-            var dim = UIFactory.Panel("Dim", root.transform, new Color(0f, 0f, 0f, 0.45f));
+            var dim = UIFactory.Panel("Dim", root.transform, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
 
-            var card = UIFactory.Panel("Card", root.transform, UITheme.Panel, 20);
-            _cardRt = (RectTransform)card.transform;
-            _cardRt.anchorMin = new Vector2(0.5f, 0.5f);
-            _cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            _cardRt.pivot     = new Vector2(0.5f, 0.5f);
-            _cardRt.sizeDelta = new Vector2(380, 420);
-            UIFactory.AddDropShadow(_cardRt, new Vector2(0, -8), 0.45f, 24, 18f);
+            const float w = 400f, btnH = 56f, top = 32f, titleH = 44f;
+            float h = top + titleH + 24f + 4 * btnH + 3 * UITheme.Gap + 32f;
+            _cardRt = UIFactory.Card("Card", root.transform, new Vector2(w, h));
 
-            var title = UIFactory.Label("Title", card.transform, "PAUSED", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.UpperLeft);
-            title.fontStyle = FontStyle.Bold;
-            var tRt = title.rectTransform;
-            tRt.anchorMin = new Vector2(0, 1);
-            tRt.anchorMax = new Vector2(1, 1);
-            tRt.pivot     = new Vector2(0, 1);
-            tRt.anchoredPosition = new Vector2(32, -28);
-            tRt.sizeDelta = new Vector2(-64, 40);
+            var title = UIFactory.Label("Title", _cardRt, "Paused", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            title.font = UITheme.UIFontBold;
+            UIFactory.Place(title.rectTransform, 0f, 1f, new Vector2(32, -top), new Vector2(w - 64, titleH));
 
-            var accent = UIFactory.Panel("Accent", card.transform, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 1);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 1);
-            aRt.anchoredPosition = new Vector2(32, -76);
-            aRt.sizeDelta = new Vector2(48, 3);
-
-            AddButton(card.transform, "Resume",      -120, Resume);
-            AddButton(card.transform, "Settings",    -184, OpenSettings);
-            AddButton(card.transform, "Main Menu",   -248, GoToMainMenu);
-            AddButton(card.transform, "Quit Game",   -312, Quit);
+            float y = -(top + titleH + 24f);
+            AddButton(_cardRt, "Resume",    y, Resume, primary: true); y -= btnH + UITheme.Gap;
+            AddButton(_cardRt, "Settings",  y, OpenSettings);          y -= btnH + UITheme.Gap;
+            AddButton(_cardRt, "Main Menu", y, GoToMainMenu);          y -= btnH + UITheme.Gap;
+            AddButton(_cardRt, "Quit Game", y, Quit);
 
             _cg.alpha = 0f;
             _root.SetActive(false);
         }
 
-        void AddButton(Transform parent, string label, float yOffset, UnityEngine.Events.UnityAction onClick)
+        void AddButton(Transform parent, string label, float yOffset, UnityEngine.Events.UnityAction onClick, bool primary = false)
         {
-            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(280, 52));
-            var rt = btn.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.5f, 1);
-            rt.anchorMax = new Vector2(0.5f, 1);
-            rt.pivot     = new Vector2(0.5f, 1);
-            rt.anchoredPosition = new Vector2(0, yOffset);
+            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(336, 56), primary);
+            UIFactory.Place(btn.GetComponent<RectTransform>(), 0.5f, 1f, new Vector2(0, yOffset), new Vector2(336, 56));
             btn.onClick.AddListener(onClick);
         }
 

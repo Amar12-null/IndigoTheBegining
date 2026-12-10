@@ -21,6 +21,8 @@ namespace Indigo.UI
                 return;
             }
             Instance = this;
+            UIEvents.ResetState();
+            Time.timeScale = 1f;
             SettingsService.ApplyOnLoad();
             BuildUI();
         }

@@ -43,6 +43,8 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void LateUpdate()
     {
+        if (Indigo.UI.UIEvents.IsPaused) return; // menus open: the mouse belongs to the UI
+        mouseSensitivity = Indigo.UI.SettingsService.MouseSensitivity; // Settings slider
         yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
         pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
         pitch = Mathf.Clamp(pitch, minY, maxY);

@@ -24,6 +24,9 @@ namespace Indigo.Customers
             OrderRegistry.OnChanged -= Rebuild;
         }
 
+        const int MaxRows = 6;
+        private Text _countLabel;
+
         void BuildPanel()
         {
             var canvas = FindHudParent();
@@ -33,60 +36,44 @@ namespace Indigo.Customers
                 return;
             }
 
-            var go = UIFactory.Panel("OrderTickets", canvas, UITheme.Background, 16);
-            _panel = (RectTransform)go.transform;
-            _panel.anchorMin = new Vector2(0f, 1f);
-            _panel.anchorMax = new Vector2(0f, 1f);
-            _panel.pivot     = new Vector2(0f, 1f);
-            _panel.anchoredPosition = new Vector2(24, -24);
-            _panel.sizeDelta = new Vector2(280, 220);
-
-            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, 18, 10f);
-
-            var accent = UIFactory.Panel("Accent", _panel, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 0);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 0.5f);
-            aRt.sizeDelta = new Vector2(4, 0);
-            aRt.anchoredPosition = Vector2.zero;
-
-            var caption = UIFactory.Label("Caption", _panel, "ORDERS", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(16, -10);
-            cRt.sizeDelta = new Vector2(-24, 18);
-
-            var listGo = new GameObject("List", typeof(RectTransform));
-            listGo.transform.SetParent(_panel, false);
-            _list = (RectTransform)listGo.transform;
-            _list.anchorMin = new Vector2(0, 1);
-            _list.anchorMax = new Vector2(1, 1);
-            _list.pivot     = new Vector2(0, 1);
-            _list.anchoredPosition = new Vector2(16, -34);
-            _list.sizeDelta = new Vector2(-24, 0);
-
-            var layout = listGo.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 6;
-            layout.childAlignment = TextAnchor.UpperLeft;
+            // Card grows with its rows (no fixed height, so nothing spills out)
+            var go = UIFactory.Panel("OrderTickets", canvas, UITheme.Background, UITheme.RadiusCard);
+            _panel = UIFactory.Place((RectTransform)go.transform, 0f, 1f, new Vector2(UITheme.Margin, -UITheme.Margin), new Vector2(300, 64));
+            var layout = go.AddComponent<VerticalLayoutGroup>();
+            int pad = (int)UITheme.Pad;
+            layout.padding = new RectOffset(pad, pad, 14, 16);
+            layout.spacing = 8;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
+            var fitter = go.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            var fitter = listGo.AddComponent<ContentSizeFitter>();
-            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            fitter.verticalFit   = ContentSizeFitter.FitMode.PreferredSize;
+            var header = new GameObject("Header", typeof(RectTransform), typeof(LayoutElement));
+            header.transform.SetParent(_panel, false);
+            header.GetComponent<LayoutElement>().preferredHeight = 30;
+            var title = UIFactory.Label("Title", header.transform, "Orders", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            title.font = UITheme.UIFontBold;
+            UIFactory.StretchToParent(title.rectTransform);
+            _countLabel = UIFactory.Label("Count", header.transform, "", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleRight);
+            UIFactory.StretchToParent(_countLabel.rectTransform);
 
-            _emptyLabel = UIFactory.Label("Empty", _panel, "No active orders", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleCenter);
-            var eRt = _emptyLabel.rectTransform;
-            eRt.anchorMin = new Vector2(0, 0);
-            eRt.anchorMax = new Vector2(1, 0);
-            eRt.pivot     = new Vector2(0.5f, 0);
-            eRt.anchoredPosition = new Vector2(0, 16);
-            eRt.sizeDelta = new Vector2(-24, 20);
+            var listGo = new GameObject("List", typeof(RectTransform));
+            listGo.transform.SetParent(_panel, false);
+            _list = (RectTransform)listGo.transform;
+            var listLayout = listGo.AddComponent<VerticalLayoutGroup>();
+            listLayout.spacing = 6;
+            listLayout.childControlWidth = true;
+            listLayout.childControlHeight = true;
+            listLayout.childForceExpandWidth = true;
+            listLayout.childForceExpandHeight = false;
+
+            _emptyLabel = UIFactory.Label("Empty", _panel, "No orders yet. Guests order when they sit.", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleLeft);
+            _emptyLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var ele = _emptyLabel.gameObject.AddComponent<LayoutElement>();
+            ele.preferredHeight = 44;
         }
 
         Transform FindHudParent()
@@ -105,44 +92,42 @@ namespace Indigo.Customers
             _rows.Clear();
 
             var tickets = OrderRegistry.Tickets;
-            if (_emptyLabel != null) _emptyLabel.gameObject.SetActive(tickets.Count == 0);
+            _emptyLabel.gameObject.SetActive(tickets.Count == 0);
+            _list.gameObject.SetActive(tickets.Count > 0);
+            _countLabel.text = tickets.Count > 0 ? tickets.Count.ToString() : "";
 
-            for (int i = 0; i < tickets.Count; i++)
+            int shown = Mathf.Min(tickets.Count, MaxRows);
+            for (int i = 0; i < shown; i++)
             {
                 var t = tickets[i];
-                var row = UIFactory.Panel("Ticket", _list, UITheme.PanelLight, 10);
-                var rRt = (RectTransform)row.transform;
+                bool taken = t.State == OrderRegistry.TicketState.Taken;
+                var row = UIFactory.Panel("Ticket", _list, UITheme.PanelLight, UITheme.RadiusChip);
                 var le = row.AddComponent<LayoutElement>();
-                le.preferredHeight = 36;
-                le.minHeight = 36;
+                le.preferredHeight = 40;
 
-                var dot = UIFactory.Panel("Dot", row.transform, t.Order.Color(), 10);
-                var dRt = (RectTransform)dot.transform;
-                dRt.anchorMin = new Vector2(0, 0.5f);
-                dRt.anchorMax = new Vector2(0, 0.5f);
-                dRt.pivot     = new Vector2(0, 0.5f);
-                dRt.sizeDelta = new Vector2(22, 22);
-                dRt.anchoredPosition = new Vector2(6, 0);
-                var code = UIFactory.Label("Code", dot.transform, t.Order.ShortCode(), UITheme.FontSmall, Color.white, TextAnchor.MiddleCenter);
-                code.fontStyle = FontStyle.Bold;
-                UIFactory.StretchToParent(code.rectTransform);
+                var icon = UIFactory.Badge("Icon", row.transform, t.Order.Icon(), t.Order.Color(), 30);
+                UIFactory.Place(icon, 0f, 0.5f, new Vector2(6, 0), new Vector2(30, 30));
 
                 var label = UIFactory.Label("Name", row.transform, t.Order.DisplayName(), UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
                 var lRt = label.rectTransform;
                 lRt.anchorMin = Vector2.zero;
                 lRt.anchorMax = Vector2.one;
-                lRt.offsetMin = new Vector2(36, 0);
-                lRt.offsetMax = new Vector2(-60, 0);
+                lRt.offsetMin = new Vector2(46, 0);
+                lRt.offsetMax = new Vector2(-80, 0);
 
-                var status = UIFactory.Label("Status", row.transform, t.State == OrderRegistry.TicketState.Taken ? "TAKEN" : "NEW", UITheme.FontSmall, t.State == OrderRegistry.TicketState.Taken ? new Color(0.40f, 0.85f, 0.55f) : UITheme.Accent, TextAnchor.MiddleRight);
-                var sRt = status.rectTransform;
-                sRt.anchorMin = new Vector2(1, 0);
-                sRt.anchorMax = new Vector2(1, 1);
-                sRt.pivot     = new Vector2(1, 0.5f);
-                sRt.sizeDelta = new Vector2(56, 0);
-                sRt.anchoredPosition = new Vector2(-10, 0);
+                var status = UIFactory.Label("Status", row.transform, taken ? "Taken" : "New", UITheme.FontSmall,
+                    taken ? UITheme.Success : UITheme.Accent, TextAnchor.MiddleRight);
+                status.font = UITheme.UIFontBold;
+                UIFactory.Place(status.rectTransform, 1f, 0.5f, new Vector2(-12, 0), new Vector2(70, 30));
 
                 _rows.Add(row);
+            }
+
+            if (tickets.Count > MaxRows)
+            {
+                var more = UIFactory.Label("More", _list, "+" + (tickets.Count - MaxRows) + " more", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleLeft);
+                more.gameObject.AddComponent<LayoutElement>().preferredHeight = 22;
+                _rows.Add(more.gameObject);
             }
         }
     }

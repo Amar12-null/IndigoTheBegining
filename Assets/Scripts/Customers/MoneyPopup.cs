@@ -32,7 +32,7 @@ namespace Indigo.Customers
             popup._cg = go.GetComponent<CanvasGroup>();
 
             var label = UIFactory.Label("Amount", go.transform, text, UITheme.FontHeader, color, TextAnchor.MiddleCenter);
-            label.fontStyle = FontStyle.Bold;
+            label.font = UITheme.UIFontBold;
             var lRt = label.rectTransform;
             UIFactory.StretchToParent(lRt);
 

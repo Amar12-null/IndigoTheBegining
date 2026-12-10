@@ -14,6 +14,7 @@ namespace Indigo.Game
         private Text _lostLabel;
         private Text _earnedLabel;
         private Button _nextDayButton;
+        private RectTransform _cardRt;
 
         void Start()
         {
@@ -35,93 +36,56 @@ namespace Indigo.Game
                 return;
             }
 
-            var dim = UIFactory.Panel("EndOfDayDim", canvas, new Color(0f, 0f, 0f, 0.55f));
+            var dim = UIFactory.Panel("EndOfDayDim", canvas, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
             _root = (RectTransform)dim.transform;
             _cg = dim.AddComponent<CanvasGroup>();
 
-            var panel = UIFactory.Panel("EndOfDayPanel", _root, UITheme.Panel, 18);
-            var pRt = (RectTransform)panel.transform;
-            pRt.anchorMin = new Vector2(0.5f, 0.5f);
-            pRt.anchorMax = new Vector2(0.5f, 0.5f);
-            pRt.pivot     = new Vector2(0.5f, 0.5f);
-            pRt.sizeDelta = new Vector2(480, 460);
-            UIFactory.AddDropShadow(pRt, new Vector2(0, -6), 0.45f, 20, 14f);
+            const float w = 520f, inset = 36f;
+            var card = UIFactory.Card("EndOfDayPanel", _root, new Vector2(w, 446));
+            _cardRt = card;
 
-            var accent = UIFactory.Panel("Accent", panel.transform, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 1);
-            aRt.anchorMax = new Vector2(1, 1);
-            aRt.pivot     = new Vector2(0.5f, 1);
-            aRt.sizeDelta = new Vector2(-40, 4);
-            aRt.anchoredPosition = new Vector2(0, -24);
+            _dayLabel = UIFactory.Label("Day", card, "Day 1 complete", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            _dayLabel.font = UITheme.UIFontBold;
+            UIFactory.Place(_dayLabel.rectTransform, 0f, 1f, new Vector2(inset, -36), new Vector2(w - 2 * inset - 80, 64));
 
-            var caption = UIFactory.Label("Caption", panel.transform, "END OF DAY", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperCenter);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0.5f, 1);
-            cRt.anchoredPosition = new Vector2(0, -36);
-            cRt.sizeDelta = new Vector2(-40, 22);
+            // Grade badge (S/A/B/C/D) next to the title
+            var badge = UIFactory.Panel("RatingBadge", card, UITheme.Accent, 32);
+            UIFactory.Place((RectTransform)badge.transform, 1f, 1f, new Vector2(-inset, -36), new Vector2(64, 64));
+            _ratingLabel = UIFactory.Label("Rating", badge.transform, "A", UITheme.FontHeader, UITheme.OnAccent, TextAnchor.MiddleCenter);
+            _ratingLabel.font = UITheme.UIFontBold;
+            UIFactory.StretchToParent(_ratingLabel.rectTransform);
 
-            _dayLabel = UIFactory.Label("Day", panel.transform, "DAY 1", UITheme.FontTitle, UITheme.TextPrimary, TextAnchor.UpperCenter);
-            _dayLabel.fontStyle = FontStyle.Bold;
-            var dRt = _dayLabel.rectTransform;
-            dRt.anchorMin = new Vector2(0, 1);
-            dRt.anchorMax = new Vector2(1, 1);
-            dRt.pivot     = new Vector2(0.5f, 1);
-            dRt.anchoredPosition = new Vector2(0, -56);
-            dRt.sizeDelta = new Vector2(-40, 70);
+            float y = -124f;
+            _servedLabel = AddStat(card, UIIcons.Check, UITheme.Success, "Guests served", y); y -= 56f;
+            _lostLabel   = AddStat(card, UIIcons.Cross, UITheme.Danger,  "Guests lost",   y); y -= 56f;
+            _earnedLabel = AddStat(card, UIIcons.Coin,  UITheme.Accent,  "Earned",        y);
 
-            _ratingLabel = UIFactory.Label("Rating", panel.transform, "A", UITheme.FontTitle, UITheme.Accent, TextAnchor.MiddleCenter);
-            _ratingLabel.fontStyle = FontStyle.Bold;
-            var rRt = _ratingLabel.rectTransform;
-            rRt.anchorMin = new Vector2(0.5f, 0.5f);
-            rRt.anchorMax = new Vector2(0.5f, 0.5f);
-            rRt.pivot     = new Vector2(0.5f, 0.5f);
-            rRt.anchoredPosition = new Vector2(0, 60);
-            rRt.sizeDelta = new Vector2(200, 90);
+            var note = UIFactory.Label("Saved", card, "Progress saved", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleCenter);
+            UIFactory.Place(note.rectTransform, 0.5f, 0f, new Vector2(0, 100), new Vector2(w - 2 * inset, 22));
 
-            _servedLabel = AddStat(panel.transform, "Served", new Vector2(0, -20));
-            _lostLabel   = AddStat(panel.transform, "Lost",   new Vector2(0, -56));
-            _earnedLabel = AddStat(panel.transform, "Earned", new Vector2(0, -92));
-
-            var btn = UIFactory.TextButton("NextDayButton", panel.transform, "Start Next Day", new Vector2(280, 56));
-            var btRt = (RectTransform)btn.transform;
-            btRt.anchorMin = new Vector2(0.5f, 0);
-            btRt.anchorMax = new Vector2(0.5f, 0);
-            btRt.pivot     = new Vector2(0.5f, 0);
-            btRt.anchoredPosition = new Vector2(0, 24);
+            var btn = UIFactory.TextButton("NextDayButton", card, "Start next day", new Vector2(w - 2 * inset, 56), primary: true);
+            UIFactory.Place((RectTransform)btn.transform, 0.5f, 0f, new Vector2(0, 32), new Vector2(w - 2 * inset, 56));
             btn.onClick.AddListener(OnNextDay);
             _nextDayButton = btn;
 
             _root.gameObject.SetActive(false);
         }
 
-        Text AddStat(Transform parent, string title, Vector2 anchored)
+        Text AddStat(Transform parent, Sprite icon, Color iconColor, string title, float y)
         {
-            var row = UIFactory.Panel("StatRow_" + title, parent, UITheme.PanelLight, 8);
-            var rRt = (RectTransform)row.transform;
-            rRt.anchorMin = new Vector2(0.5f, 0.5f);
-            rRt.anchorMax = new Vector2(0.5f, 0.5f);
-            rRt.pivot     = new Vector2(0.5f, 0.5f);
-            rRt.anchoredPosition = anchored;
-            rRt.sizeDelta = new Vector2(380, 30);
+            var row = UIFactory.Panel("StatRow_" + title, parent, UITheme.PanelLight, UITheme.RadiusChip);
+            UIFactory.Place((RectTransform)row.transform, 0.5f, 1f, new Vector2(0, y), new Vector2(448, 48));
+
+            var ic = UIFactory.Icon("Icon", row.transform, icon, iconColor, 24);
+            UIFactory.Place(ic.rectTransform, 0f, 0.5f, new Vector2(16, 0), new Vector2(24, 24));
 
             var name = UIFactory.Label("Name", row.transform, title, UITheme.FontBody, UITheme.TextSecondary, TextAnchor.MiddleLeft);
-            var nRt = name.rectTransform;
-            nRt.anchorMin = Vector2.zero;
-            nRt.anchorMax = Vector2.one;
-            nRt.offsetMin = new Vector2(16, 0);
-            nRt.offsetMax = new Vector2(-120, 0);
+            UIFactory.Place(name.rectTransform, 0f, 0.5f, new Vector2(52, 0), new Vector2(240, 40));
 
             var value = UIFactory.Label("Value", row.transform, "0", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleRight);
-            value.fontStyle = FontStyle.Bold;
-            var vRt = value.rectTransform;
-            vRt.anchorMin = Vector2.zero;
-            vRt.anchorMax = Vector2.one;
-            vRt.offsetMin = new Vector2(120, 0);
-            vRt.offsetMax = new Vector2(-16, 0);
+            value.font = UITheme.UIFontBold;
+            UIFactory.Place(value.rectTransform, 1f, 0.5f, new Vector2(-16, 0), new Vector2(140, 40));
             return value;
         }
 
@@ -138,11 +102,14 @@ namespace Indigo.Game
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
 
-            if (_dayLabel    != null) _dayLabel.text    = "DAY " + s.Day;
+            if (_dayLabel    != null) _dayLabel.text    = "Day " + s.Day + " complete";
             if (_ratingLabel != null) _ratingLabel.text = s.Rating;
             if (_servedLabel != null) _servedLabel.text = s.CustomersServed.ToString();
             if (_lostLabel   != null) _lostLabel.text   = s.CustomersLost.ToString();
             if (_earnedLabel != null) _earnedLabel.text = "$" + s.Earned;
+            var label = _nextDayButton != null ? _nextDayButton.GetComponentInChildren<Text>() : null;
+            if (label != null) label.text = "Start day " + (s.Day + 1);
+            if (_cardRt != null) StartCoroutine(UIAnimator.FadeScaleIn(_cg, _cardRt, 0.22f));
 
             UIEvents.SetPaused(true);
             Cursor.visible = true;

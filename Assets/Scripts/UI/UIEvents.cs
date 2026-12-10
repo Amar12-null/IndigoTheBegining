@@ -42,6 +42,14 @@ namespace Indigo.UI
             OnHeldItemChanged?.Invoke(null, null);
         }
 
+        /// <summary>Statics outlive scene loads; a new game scene starts unpaused with no prompt or held item.</summary>
+        public static void ResetState()
+        {
+            ClearPrompt();
+            ClearHeldItem();
+            SetPaused(false);
+        }
+
         public static void SetPaused(bool paused)
         {
             if (IsPaused == paused) return;

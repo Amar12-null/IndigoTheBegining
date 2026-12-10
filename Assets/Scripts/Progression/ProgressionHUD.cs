@@ -39,66 +39,34 @@ namespace Indigo.Progression
                 return;
             }
 
-            var go = UIFactory.Panel("XpPanel", canvas, UITheme.Background, 16);
-            _panel = (RectTransform)go.transform;
-            _panel.anchorMin = new Vector2(1f, 1f);
-            _panel.anchorMax = new Vector2(1f, 1f);
-            _panel.pivot     = new Vector2(1f, 1f);
-            _panel.anchoredPosition = new Vector2(-24, -132);
-            _panel.sizeDelta = new Vector2(240, 76);
+            var go = UIFactory.Panel("XpPanel", canvas, UITheme.Background, UITheme.RadiusCard);
+            _panel = UIFactory.Place((RectTransform)go.transform, 1f, 1f,
+                new Vector2(-UITheme.Margin, -UITheme.Margin - 64 - UITheme.Gap), new Vector2(300, 64));
+            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, 18, 10f);
+            var icon = UIFactory.Icon("Star", _panel, UIIcons.Star, UITheme.Warning, 30);
+            UIFactory.Place(icon.rectTransform, 0f, 0.5f, new Vector2(UITheme.Pad, 0), new Vector2(30, 30));
 
-            var accent = UIFactory.Panel("Accent", _panel, UITheme.Accent, 2);
-            var aRt = (RectTransform)accent.transform;
-            aRt.anchorMin = new Vector2(0, 0);
-            aRt.anchorMax = new Vector2(0, 1);
-            aRt.pivot     = new Vector2(0, 0.5f);
-            aRt.sizeDelta = new Vector2(4, 0);
-            aRt.anchoredPosition = Vector2.zero;
+            _levelLabel = UIFactory.Label("Level", _panel, "Level 1", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            _levelLabel.font = UITheme.UIFontBold;
+            UIFactory.Place(_levelLabel.rectTransform, 0f, 1f, new Vector2(UITheme.Pad + 42, -8), new Vector2(110, 28));
 
-            var caption = UIFactory.Label("Caption", _panel, "LEVEL", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1);
-            cRt.anchorMax = new Vector2(1, 1);
-            cRt.pivot     = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(16, -10);
-            cRt.sizeDelta = new Vector2(-24, 18);
+            _xpLabel = UIFactory.Label("XpText", _panel, "", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleRight);
+            UIFactory.Place(_xpLabel.rectTransform, 1f, 1f, new Vector2(-UITheme.Pad, -8), new Vector2(120, 28));
 
-            _levelLabel = UIFactory.Label("Level", _panel, "1", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
-            _levelLabel.fontStyle = FontStyle.Bold;
-            var lRt = _levelLabel.rectTransform;
-            lRt.anchorMin = new Vector2(0, 0);
-            lRt.anchorMax = new Vector2(1, 1);
-            lRt.pivot     = new Vector2(0, 0.5f);
-            lRt.anchoredPosition = new Vector2(16, 4);
-            lRt.sizeDelta = new Vector2(-28, -32);
-
-            _trackWidth = 200f;
+            // Track spans from the label column to the right padding
+            _trackWidth = 300f - (UITheme.Pad + 42) - UITheme.Pad;
             var track = UIFactory.Panel("XpTrack", _panel, UITheme.PanelLight, 4);
-            var trRt = (RectTransform)track.transform;
-            trRt.anchorMin = new Vector2(0, 0);
-            trRt.anchorMax = new Vector2(0, 0);
-            trRt.pivot     = new Vector2(0, 0);
-            trRt.anchoredPosition = new Vector2(16, 12);
-            trRt.sizeDelta = new Vector2(_trackWidth, 6);
+            UIFactory.Place((RectTransform)track.transform, 0f, 0f, new Vector2(UITheme.Pad + 42, 14), new Vector2(_trackWidth, 8));
 
-            var fill = UIFactory.Panel("XpFill", track.transform, UITheme.Accent, 4);
+            var fill = UIFactory.Panel("XpFill", track.transform, UITheme.Warning, 4);
             _xpFillRt = (RectTransform)fill.transform;
             _xpFillRt.anchorMin = new Vector2(0, 0);
             _xpFillRt.anchorMax = new Vector2(0, 1);
             _xpFillRt.pivot     = new Vector2(0, 0.5f);
             _xpFillRt.anchoredPosition = Vector2.zero;
-            _xpFillRt.sizeDelta = new Vector2(_trackWidth, 0);
+            _xpFillRt.sizeDelta = new Vector2(0, 0);
             _xpFill = fill.GetComponent<Image>();
-
-            _xpLabel = UIFactory.Label("XpText", _panel, "0 / 40 XP", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerRight);
-            var xRt = _xpLabel.rectTransform;
-            xRt.anchorMin = new Vector2(1, 0);
-            xRt.anchorMax = new Vector2(1, 0);
-            xRt.pivot     = new Vector2(1, 0);
-            xRt.anchoredPosition = new Vector2(-16, 22);
-            xRt.sizeDelta = new Vector2(120, 18);
         }
 
         Transform FindHudParent()
@@ -110,7 +78,7 @@ namespace Indigo.Progression
 
         void Refresh()
         {
-            if (_levelLabel != null) _levelLabel.text = "Lv " + PlayerProgression.Level;
+            if (_levelLabel != null) _levelLabel.text = "Level " + PlayerProgression.Level;
             if (_xpLabel != null)    _xpLabel.text    = $"{PlayerProgression.CurrentXp} / {PlayerProgression.XpForNextLevel} XP";
             if (_xpFillRt != null)   _xpFillRt.sizeDelta = new Vector2(_trackWidth * PlayerProgression.ProgressFraction, 0f);
         }

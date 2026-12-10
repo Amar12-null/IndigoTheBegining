@@ -75,6 +75,11 @@ namespace Indigo.Customers
         private OrderBubble _bubble;
         private float _stateTimer;
 
+        /// <summary>Tutorial guest: never runs out of patience.</summary>
+        [HideInInspector] public bool neverImpatient;
+
+        public void ForceOrder(OrderType order) => Order = order;
+
         public void Init(Transform exitPoint)
         {
             _exitPoint = exitPoint;
@@ -104,10 +109,18 @@ namespace Indigo.Customers
             }
         }
 
+        static readonly System.Collections.Generic.List<int> _variantsInUse = new System.Collections.Generic.List<int>();
+        int _variant = -1;
+
         void SpawnRandomVisual()
         {
             if (visualVariants == null || visualVariants.Length == 0) return;
-            var prefab = visualVariants[Random.Range(0, visualVariants.Length)];
+            // Prefer a look nobody in the café has right now, so two identical guests never sit side by side
+            var free = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < visualVariants.Length; i++) if (!_variantsInUse.Contains(i)) free.Add(i);
+            _variant = free.Count > 0 ? free[Random.Range(0, free.Count)] : Random.Range(0, visualVariants.Length);
+            _variantsInUse.Add(_variant);
+            var prefab = visualVariants[_variant];
             if (prefab == null) return;
             var visual = Instantiate(prefab, transform);
             visual.transform.localPosition = visualOffset;
@@ -226,7 +239,7 @@ namespace Indigo.Customers
 
         void TickPatience()
         {
-            if (PatienceRemaining <= 0f) return;
+            if (PatienceRemaining <= 0f || neverImpatient) return;
             PatienceRemaining -= Time.deltaTime;
             if (PatienceRemaining < 0f) PatienceRemaining = 0f;
         }
@@ -316,6 +329,7 @@ namespace Indigo.Customers
         {
             if (angry) MoneyManager.NotifyAngryLeave(transform.position + Vector3.up * 2.0f);
             HideOrderBubble();
+            OrderRegistry.Remove(this); // a guest walking out can no longer be served: drop the ticket now
             if (CurrentTable != null)
             {
                 CurrentTable.Release(this);
@@ -372,6 +386,7 @@ namespace Indigo.Customers
 
         void OnDestroy()
         {
+            if (_variant >= 0) _variantsInUse.Remove(_variant);
             if (CurrentTable != null) CurrentTable.Release(this);
             HideOrderBubble();
             OrderRegistry.Remove(this);

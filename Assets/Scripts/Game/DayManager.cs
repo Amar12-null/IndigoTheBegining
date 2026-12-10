@@ -79,9 +79,14 @@ namespace Indigo.Game
 
         public float PreDayCountdown => _startCountdown;
 
+        /// <summary>Set by the tutorial: while true the first day waits in PreDay (no clock, no random guests).</summary>
+        public bool HoldPreDay { get; set; }
+
         void Update()
         {
             if (Indigo.UI.UIEvents.IsPaused) return;
+
+            if (Phase == DayPhase.PreDay && HoldPreDay) return;
 
             if (Phase == DayPhase.PreDay && _startCountdown > 0f)
             {

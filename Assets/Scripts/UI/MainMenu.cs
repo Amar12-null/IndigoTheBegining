@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Indigo.Customers;
 
 namespace Indigo.UI
 {
@@ -45,79 +46,55 @@ namespace Indigo.UI
 
             var root = (RectTransform)canvasGo.transform;
 
-            var bg = UIFactory.Panel("Background", root, new Color(0.05f, 0.06f, 0.09f, 1f));
+            var bg = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            bg.transform.SetParent(root, false);
             UIFactory.StretchToParent((RectTransform)bg.transform);
+            bg.GetComponent<RawImage>().texture = WarmGradient();
 
-            var accentBar = UIFactory.Panel("AccentBar", root, UITheme.Accent, 4);
-            var abRt = (RectTransform)accentBar.transform;
-            abRt.anchorMin = new Vector2(0, 0.5f);
-            abRt.anchorMax = new Vector2(0, 0.5f);
-            abRt.pivot     = new Vector2(0, 0.5f);
-            abRt.sizeDelta = new Vector2(8, 220);
-            abRt.anchoredPosition = new Vector2(160, 80);
+            // Left column: title, subtitle, buttons, stacked by a layout so nothing can overlap
+            var column = new GameObject("Column", typeof(RectTransform));
+            column.transform.SetParent(root, false);
+            UIFactory.Place((RectTransform)column.transform, 0f, 0.5f, new Vector2(180, 0), new Vector2(420, 560));
+            var col = column.AddComponent<VerticalLayoutGroup>();
+            col.spacing = 0;
+            col.childAlignment = TextAnchor.MiddleLeft;
+            col.childControlWidth = true;
+            col.childControlHeight = true;
+            col.childForceExpandWidth = true;
+            col.childForceExpandHeight = false;
 
-            var title = UIFactory.Label("Title", root, GameTitle, UITheme.FontTitle, UITheme.TextPrimary, TextAnchor.MiddleLeft);
-            title.fontStyle = FontStyle.Bold;
-            var tRt = title.rectTransform;
-            tRt.anchorMin = new Vector2(0, 0.5f);
-            tRt.anchorMax = new Vector2(0, 0.5f);
-            tRt.pivot     = new Vector2(0, 0.5f);
-            tRt.sizeDelta = new Vector2(800, 80);
-            tRt.anchoredPosition = new Vector2(200, 150);
+            var title = UIFactory.Label("Title", column.transform, GameTitle, UITheme.FontTitle, UITheme.TextPrimary, TextAnchor.LowerLeft);
+            title.font = UITheme.UIFontBold;
+            title.gameObject.AddComponent<LayoutElement>().preferredHeight = 104;
 
-            var underline = UIFactory.Panel("TitleUnderline", root, UITheme.Accent, 2);
-            var unRt = (RectTransform)underline.transform;
-            unRt.anchorMin = new Vector2(0, 0.5f);
-            unRt.anchorMax = new Vector2(0, 0.5f);
-            unRt.pivot     = new Vector2(0, 0.5f);
-            unRt.sizeDelta = new Vector2(240, 4);
-            unRt.anchoredPosition = new Vector2(200, 108);
-            var pulse = underline.AddComponent<UIPulse>();
-            pulse.scaleTarget = unRt;
-            pulse.pulseAlpha  = true;
-            pulse.minAlpha    = 0.55f;
-            pulse.maxAlpha    = 1f;
-            pulse.pulseScale  = true;
-            pulse.scaleX      = true;
-            pulse.scaleY      = false;
-            pulse.minScale    = 0.65f;
-            pulse.maxScale    = 1.0f;
-            pulse.speed       = 1.6f;
+            var sub = UIFactory.Label("Subtitle", column.transform, Subtitle, UITheme.FontHeader, UITheme.Accent, TextAnchor.UpperLeft);
+            sub.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
 
-            var sub = UIFactory.Label("Subtitle", root, Subtitle, UITheme.FontHeader, UITheme.Accent, TextAnchor.MiddleLeft);
-            var sRt = sub.rectTransform;
-            sRt.anchorMin = new Vector2(0, 0.5f);
-            sRt.anchorMax = new Vector2(0, 0.5f);
-            sRt.pivot     = new Vector2(0, 0.5f);
-            sRt.sizeDelta = new Vector2(800, 40);
-            sRt.anchoredPosition = new Vector2(200, 70);
+            var gap = new GameObject("Gap", typeof(RectTransform), typeof(LayoutElement));
+            gap.transform.SetParent(column.transform, false);
+            gap.GetComponent<LayoutElement>().preferredHeight = 40;
 
             var buttons = new GameObject("Buttons", typeof(RectTransform));
-            buttons.transform.SetParent(root, false);
-            var bRt = (RectTransform)buttons.transform;
-            bRt.anchorMin = new Vector2(0, 0.5f);
-            bRt.anchorMax = new Vector2(0, 0.5f);
-            bRt.pivot     = new Vector2(0, 0.5f);
-            bRt.sizeDelta = new Vector2(260, 300);
-            bRt.anchoredPosition = new Vector2(200, -80);
-
+            buttons.transform.SetParent(column.transform, false);
             var layout = buttons.AddComponent<VerticalLayoutGroup>();
-            layout.spacing  = 12;
-            layout.padding  = new RectOffset(0, 0, 0, 0);
+            layout.spacing  = UITheme.Gap;
             layout.childAlignment        = TextAnchor.UpperLeft;
-            layout.childControlWidth     = true;
-            layout.childControlHeight    = false;
-            layout.childForceExpandWidth = true;
+            layout.childControlWidth     = false;
+            layout.childControlHeight    = true;
+            layout.childForceExpandWidth = false;
             layout.childForceExpandHeight = false;
 
-            if (Indigo.Game.SaveGame.HasSave)
+            bool hasSave = Indigo.Game.SaveGame.HasSave;
+            if (hasSave)
             {
-                AddMenuButton(buttons.transform, "Continue", OnPlay);
-                AddMenuButton(buttons.transform, "New Game", OnNewGame);
+                AddMenuButton(buttons.transform, "Continue", OnPlay, primary: true);
+                AddMenuButton(buttons.transform, "New game", OnNewGame);
             }
-            else AddMenuButton(buttons.transform, "Play", OnPlay);
+            else AddMenuButton(buttons.transform, "Play", OnPlay, primary: true);
             AddMenuButton(buttons.transform, "Settings", OnSettings);
             AddMenuButton(buttons.transform, "Quit",     OnQuit);
+
+            BuildMenuCard(root);
 
             var hint = UIFactory.Label("Hint", root, "v0.1  •  built with Unity 6", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerRight);
             var hRt = hint.rectTransform;
@@ -135,20 +112,71 @@ namespace Indigo.UI
             _settings.Build((RectTransform)settingsLayer.transform, onBack: () => { });
         }
 
-        void AddMenuButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
+        void AddMenuButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool primary = false)
         {
-            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(260, 56));
+            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(300, 58), primary);
             var le  = btn.gameObject.AddComponent<LayoutElement>();
-            le.preferredHeight = 56;
-            le.minHeight       = 56;
+            le.preferredHeight = 58;
 
             var lbl = btn.GetComponentInChildren<Text>();
-            if (lbl != null) lbl.alignment = TextAnchor.MiddleLeft;
-            var lblRt = lbl.rectTransform;
-            lblRt.offsetMin = new Vector2(24, 0);
-            lblRt.offsetMax = new Vector2(-16, 0);
+            lbl.alignment = TextAnchor.MiddleLeft;
+            lbl.rectTransform.offsetMin = new Vector2(24, 0);
+            lbl.rectTransform.offsetMax = new Vector2(-16, 0);
 
             btn.onClick.AddListener(onClick);
+        }
+
+        /// <summary>Right side: today's menu, each drink with its icon, colour and recipe (what the game asks of you).</summary>
+        void BuildMenuCard(RectTransform root)
+        {
+            var drinks = new[] { Indigo.Customers.OrderType.Espresso, Indigo.Customers.OrderType.Americano,
+                                 Indigo.Customers.OrderType.Cappuccino, Indigo.Customers.OrderType.Latte };
+            const float w = 460f, rowH = 84f, top = 92f;
+            var card = UIFactory.Panel("MenuCard", root, UITheme.Background, UITheme.RadiusCard);
+            var cRt = UIFactory.Place((RectTransform)card.transform, 1f, 0.5f, new Vector2(-180, 0),
+                new Vector2(w, top + drinks.Length * rowH + 24));
+            UIFactory.AddDropShadow(cRt, new Vector2(0, -10), 0.45f, UITheme.RadiusCard + 6, 24f);
+
+            var head = UIFactory.Label("Heading", card.transform, "On the menu", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            head.font = UITheme.UIFontBold;
+            UIFactory.Place(head.rectTransform, 0f, 1f, new Vector2(32, -28), new Vector2(w - 64, 44));
+
+            for (int i = 0; i < drinks.Length; i++)
+            {
+                var d = drinks[i];
+                float y = -top - i * rowH;
+                var icon = UIFactory.Badge("Icon_" + d, card.transform, d.Icon(), d.Color(), 56);
+                UIFactory.Place(icon, 0f, 1f, new Vector2(28, y - 12), new Vector2(56, 56));
+
+                var name = UIFactory.Label("Name", card.transform, d.DisplayName(), UITheme.FontBody, UITheme.TextPrimary, TextAnchor.LowerLeft);
+                name.font = UITheme.UIFontBold;
+                UIFactory.Place(name.rectTransform, 0f, 1f, new Vector2(104, y - 10), new Vector2(240, 30));
+                var recipe = UIFactory.Label("Recipe", card.transform, d.Recipe(), UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
+                UIFactory.Place(recipe.rectTransform, 0f, 1f, new Vector2(104, y - 42), new Vector2(w - 140, 24));
+                var price = UIFactory.Label("Price", card.transform, "$" + d.BasePrice(), UITheme.FontBody, UITheme.Accent, TextAnchor.MiddleRight);
+                price.font = UITheme.UIFontBold;
+                UIFactory.Place(price.rectTransform, 1f, 1f, new Vector2(-32, y - 12), new Vector2(80, 30));
+            }
+        }
+
+        static Texture2D WarmGradient()
+        {
+            // Radial: warm roast brown in the middle falling off to near-black espresso at the edges
+            const int W = 256, H = 144;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var inner = UITheme.Hex(0x4A3022);
+            var outer = UITheme.Hex(0x140D09);
+            var px = new Color[W * H];
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float dx = (x - W * 0.42f) / W, dy = (y - H * 0.55f) / H;
+                float d = Mathf.Clamp01(Mathf.Sqrt(dx * dx * 1.2f + dy * dy * 2.2f) * 1.6f);
+                px[y * W + x] = Color.Lerp(inner, outer, d * d * (3f - 2f * d));
+            }
+            tex.SetPixels(px);
+            tex.Apply();
+            return tex;
         }
 
         void OnPlay()

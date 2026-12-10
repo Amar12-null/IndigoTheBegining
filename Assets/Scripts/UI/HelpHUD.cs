@@ -3,10 +3,19 @@ using UnityEngine.UI;
 
 namespace Indigo.UI
 {
+    /// <summary>Bottom-centre strip of key caps and what they do.</summary>
     public class HelpHUD : MonoBehaviour
     {
-        [TextArea]
-        public string controlsText = "E Interact (hold at stations)   ·   LMB Brew   ·   B Shop   ·   ESC Pause";
+        [System.Serializable]
+        public struct Binding { public string key; public string action; }
+
+        public Binding[] bindings =
+        {
+            new Binding { key = "E",   action = "Interact (hold at stations)" },
+            new Binding { key = "LMB", action = "Brew" },
+            new Binding { key = "B",   action = "Shop" },
+            new Binding { key = "Esc", action = "Pause" },
+        };
 
         void Start()
         {
@@ -22,17 +31,33 @@ namespace Indigo.UI
                 return;
             }
 
-            var go = UIFactory.Panel("HelpHud", canvas, new Color(0, 0, 0, 0.35f), 8);
-            var rt = (RectTransform)go.transform;
-            rt.anchorMin = new Vector2(0.5f, 0f);
-            rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot     = new Vector2(0.5f, 0f);
-            rt.anchoredPosition = new Vector2(0, 24);
-            rt.sizeDelta = new Vector2(640, 30);
+            var go = UIFactory.Panel("HelpHud", canvas, UITheme.WithAlpha(UITheme.Background, 0.72f), UITheme.RadiusChip + 4);
+            UIFactory.Place((RectTransform)go.transform, 0.5f, 0f, new Vector2(0, UITheme.Margin), new Vector2(600, 44));
 
-            var label = UIFactory.Label("Text", go.transform, controlsText, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleCenter);
-            var lRt = label.rectTransform;
-            UIFactory.StretchToParent(lRt);
+            var row = go.AddComponent<HorizontalLayoutGroup>();
+            row.padding = new RectOffset(10, 18, 6, 6);
+            row.spacing = 8;
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = false;
+            row.childControlHeight = false;
+            row.childForceExpandWidth = false;
+            row.childForceExpandHeight = false;
+            var fit = go.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            for (int i = 0; i < bindings.Length; i++)
+            {
+                var cap = UIFactory.KeyCap("Key_" + bindings[i].key, go.transform, bindings[i].key);
+                var label = UIFactory.Label("Action", go.transform, bindings[i].action, UITheme.FontSmall, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+                label.rectTransform.sizeDelta = new Vector2(label.preferredWidth, 32);
+                if (i < bindings.Length - 1)
+                {
+                    // breathing room between groups, wider than the key-to-label gap
+                    var spacer = new GameObject("Spacer", typeof(RectTransform));
+                    spacer.transform.SetParent(go.transform, false);
+                    ((RectTransform)spacer.transform).sizeDelta = new Vector2(14, 32);
+                }
+            }
         }
 
         Transform FindHudParent()

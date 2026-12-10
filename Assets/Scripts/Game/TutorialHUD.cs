@@ -1,130 +1,367 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Indigo.Customers;
 using Indigo.Integration;
+using Indigo.Shop;
 using Indigo.UI;
 
 namespace Indigo.Game
 {
     /// <summary>
-    /// First-serve walkthrough: reads the game state each frame and shows the next step under the day timer.
-    /// Only appears in a fresh game (nobody served yet) and hides itself after the first served guest.
+    /// First-run tutorial, before day 1 starts: walk, take an order, make an espresso, serve, get paid, visit the shop.
+    /// Every step ends only when the player actually does it (read from game state, no "Next" button).
+    /// Skippable with T, remembered in PlayerPrefs, replayable from Settings.
     /// </summary>
     public class TutorialHUD : MonoBehaviour
     {
-        public CoffeeMachineSlot machine;
-        public float doneMessageSeconds = 6f;
+        const string DoneKey = "indigo.tutorial.done";
 
-        Text _text;
-        GameObject _panel;
-        float _doneTimer = -1f;
+        public CoffeeMachineSlot machine;
+        public KeyCode skipKey = KeyCode.T;
+        public float outroSeconds = 9f;
+
+        public static TutorialHUD Instance { get; private set; }
+
+        /// <summary>True once the tutorial was finished or skipped.</summary>
+        public static bool Done => PlayerPrefs.GetInt(DoneKey, 0) == 1;
+
+        /// <summary>Clears the "done" flag. Returns true when the tutorial will start in this scene right away.</summary>
+        public static bool Replay()
+        {
+            PlayerPrefs.SetInt(DoneKey, 0);
+            PlayerPrefs.Save();
+            if (Instance == null) return false;
+            Instance.Begin();
+            return true;
+        }
+
+        struct Step
+        {
+            public Func<string> Text;
+            public Func<bool> IsDone;
+            public Func<Transform> Target; // where the arrow points, may return null
+            public Action OnEnter;
+        }
+
+        Step[] _steps;
+        int _index = -1;
+        bool _running;
+        float _outroTimer = -1f;
+
+        Transform _player;
+        Vector3 _startPos;
+        Customer _guest;
+        int _servedAtStart, _balanceBeforeServe, _paid;
+        ShopPanel _shop;
+        CoffeeGrinder _grinder;
+        CupSpawner _cups;
+
+        RectTransform _panel;
+        Text _text, _progress;
+        RectTransform _marker;
+        Camera _cam;
+
+        public bool IsRunning => _running;
+
+        void Awake() { Instance = this; }
+        void OnDestroy() { if (Instance == this) Instance = null; DayHUD.Override = null; }
 
         void Start()
         {
-            if (MoneyManager.CustomersServed > 0 || machine == null) { enabled = false; return; }
+            if (machine == null) { enabled = false; return; }
+            var pm = FindAnyObjectByType<PlayerMovement>();
+            _player = pm != null ? pm.transform : null;
+            _shop = FindAnyObjectByType<ShopPanel>();
+            _grinder = Nearest<CoffeeGrinder>(machine.transform.position);
+            _cups = Nearest<CupSpawner>(machine.transform.position);
+            BuildSteps();
             Build();
+            if (!Done) Begin();
+        }
+
+        public void Begin()
+        {
+            if (_panel == null) return;
+            _running = true;
+            _outroTimer = -1f;
+            _panel.gameObject.SetActive(true);
+            var dm = DayManager.Instance;
+            if (dm != null && dm.Phase == DayManager.DayPhase.PreDay)
+            {
+                dm.HoldPreDay = true; // the first day waits until the tutorial is over
+                DayHUD.Override = "Tutorial";
+            }
+            Enter(0);
+        }
+
+        void Finish(bool skipped)
+        {
+            _running = false;
+            PlayerPrefs.SetInt(DoneKey, 1);
+            PlayerPrefs.Save();
+            if (_guest != null) _guest.neverImpatient = false;
+            if (DayManager.Instance != null) DayManager.Instance.HoldPreDay = false;
+            DayHUD.Override = null;
+            SetMarker(null);
+
+            _text.text = skipped
+                ? "Tutorial skipped. You can replay it any time from Settings."
+                : "The café is open! Americano, Cappuccino, Latte: brew an espresso, then hold E at the jug of the same colour on the back shelf.";
+            _progress.text = "";
+            _skipGroup.SetActive(false);
+            _text.rectTransform.offsetMax = new Vector2(-UITheme.Pad, -10); // progress and skip are gone: use the full width
+            PlacePanel(false);
+            _outroTimer = 0f;
         }
 
         void Update()
         {
-            if (_text == null) return;
+            if (_panel == null) return;
 
-            if (_doneTimer >= 0f)
+            if (_outroTimer >= 0f)
             {
-                _doneTimer += Time.unscaledDeltaTime;
-                if (_doneTimer > doneMessageSeconds) { Destroy(_panel); enabled = false; }
+                _outroTimer += Time.unscaledDeltaTime;
+                if (_outroTimer > outroSeconds) { _panel.gameObject.SetActive(false); _outroTimer = -1f; }
                 return;
             }
+            if (!_running) return;
+            // Paused menus stop the tutorial, except the shop, which is one of its steps
+            if (UIEvents.IsPaused && !(_shop != null && _shop.IsOpen)) return;
 
-            if (MoneyManager.CustomersServed > 0)
+            if (Input.GetKeyDown(skipKey)) { Finish(skipped: true); return; }
+            PlacePanel(_shop != null && _shop.IsOpen);
+
+            var step = _steps[_index];
+            if (step.IsDone())
             {
-                _text.text = "Nice! Faster service = bigger tips.  Press B for the shop.";
-                _doneTimer = 0f;
+                if (_index + 1 >= _steps.Length) { Finish(skipped: false); return; }
+                Enter(_index + 1);
                 return;
             }
-
-            _text.text = CurrentStep();
+            _text.text = step.Text();
+            SetMarker(step.Target?.Invoke());
         }
 
-        string CurrentStep()
+        void LateUpdate()
         {
-            OrderType? wanted = null;
-            foreach (var t in OrderRegistry.Tickets)
-                if (t.State == OrderRegistry.TicketState.Taken) { wanted = t.Order; break; }
+            if (_marker == null || !_marker.gameObject.activeSelf) return;
+            if (_cam == null) _cam = Camera.main;
+            if (_cam == null) return;
+            var dir = _marker.position - _cam.transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.0001f) _marker.rotation = Quaternion.LookRotation(dir);
+        }
 
-            if (wanted == null)
-                return OrderRegistry.Tickets.Count == 0
-                    ? "Wait for a guest to sit down…"
-                    : "1. Walk to a waiting guest and press E to take the order";
+        void Enter(int index)
+        {
+            _index = index;
+            _steps[index].OnEnter?.Invoke();
+            _text.text = _steps[index].Text();
+            _progress.text = (index + 1) + " / " + _steps.Length;
+            _skipGroup.SetActive(true);
+            _text.rectTransform.offsetMax = new Vector2(-140, -10);
+        }
 
-            var carried = CupOrderBridge.CarriedFilled();
-            if (carried.Count > 0)
+        // ── steps ──────────────────────────────────────────────────────────────────
+
+        void BuildSteps()
+        {
+            _steps = new[]
             {
-                var cup = carried[0];
-                if (cup.drinkType == wanted.Value) return "6. Bring the " + wanted.Value.DisplayName() + " to the guest and press E";
-                if (cup.drinkType == OrderType.Espresso)
-                    return "5. Turn it into " + wanted.Value.DisplayName() + ": hold E at the " + StationName(wanted.Value) + " jug (back shelf)";
-                return "Wrong drink — throw it in the trash (E) and make a " + wanted.Value.DisplayName();
-            }
+                new Step {
+                    OnEnter = () => _startPos = _player != null ? _player.position : Vector3.zero,
+                    Text = () => "Walk with W A S D (hold Shift to run). Move the mouse to look around.",
+                    IsDone = () => _player == null || Vector3.Distance(Flat(_player.position), Flat(_startPos)) > 2.5f },
+                new Step {
+                    OnEnter = SpawnGuest,
+                    Text = () => "A guest is coming in. Wait until they sit down.",
+                    IsDone = () => !GuestGone() && (_guest.CanTakeOrder() || _guest.OrderTaken) },
+                new Step {
+                    Text = () => "Walk up to the guest with the order bubble and press E to take the order.",
+                    IsDone = () => !GuestGone() && _guest.OrderTaken },
+                new Step {
+                    Text = () => "Go behind the counter (way in on the left). Press E at the coffee machine to take the portafilter off.",
+                    IsDone = () => !PortafilterOnMachine() || Ground(),
+                    Target = () => machine.transform },
+                new Step {
+                    Text = () => "Hold E at the grinder, right of the machine, to grind coffee into the portafilter.",
+                    IsDone = Ground,
+                    Target = () => _grinder != null ? _grinder.transform : null },
+                new Step {
+                    Text = () => "Press E at the machine to attach the portafilter.",
+                    IsDone = () => PortafilterOnMachine() && Ground(),
+                    Target = () => machine.transform },
+                new Step {
+                    Text = () => "Take an empty cup from the stack left of the machine (E).",
+                    IsDone = () => CupOnMachine(out _) || CupOrderBridge.InPlayerHand() != null,
+                    Target = () => _cups != null ? _cups.transform : null },
+                new Step {
+                    Text = () => "Press E at the machine to put the cup under the spout.",
+                    IsDone = () => CupOnMachine(out _) || CupOrderBridge.CarriedFilled().Count > 0,
+                    Target = () => machine.transform },
+                new Step {
+                    Text = () => "Hold the LEFT MOUSE button at the machine to brew the espresso.",
+                    IsDone = () => (CupOnMachine(out bool filled) && filled) || CupOrderBridge.CarriedFilled().Count > 0,
+                    Target = () => machine.transform },
+                new Step {
+                    Text = () => "Press E to take the espresso.",
+                    IsDone = () => CupOrderBridge.CarriedFilled().Count > 0,
+                    Target = () => machine.transform },
+                new Step {
+                    OnEnter = () => { _servedAtStart = MoneyManager.CustomersServed; _balanceBeforeServe = MoneyManager.Balance; },
+                    Text = () => "Bring the espresso to your guest (the bubble with the green tick) and press E to serve it.",
+                    IsDone = () =>
+                    {
+                        if (MoneyManager.CustomersServed <= _servedAtStart) return false;
+                        _paid = MoneyManager.Balance - _balanceBeforeServe;
+                        return true;
+                    } },
+                new Step {
+                    Text = () => "Paid: +$" + _paid + "! Guests pay for the drink plus a tip; faster service means a bigger tip. Press B to open the shop.",
+                    IsDone = () => _shop == null || _shop.IsOpen },
+                new Step {
+                    Text = () => "Spend tips on upgrades and new drinks here. Press B again to close the shop and open the café.",
+                    IsDone = () => _shop == null || !_shop.IsOpen },
+            };
+        }
 
-            var pf = machine.portafilter != null ? machine.portafilter : machine.playerHand.GetComponentInChildren<PortafilterPickup>();
-            bool pfOnMachine = machine.portafilter != null;
-            bool ground = pf != null && pf.currentState == PortafilterPickup.PortafilterState.GroundCoffee;
-            bool cupOnMachine = false, filledOnMachine = false;
+        void SpawnGuest()
+        {
+            if (_guest != null) return;
+            var spawner = FindAnyObjectByType<CustomerSpawner>();
+            _guest = spawner != null ? spawner.SpawnOne() : null;
+            if (_guest == null) return;
+            _guest.ForceOrder(OrderType.Espresso);
+            _guest.neverImpatient = true;
+        }
+
+        /// <summary>True when there is no guest even after trying to send a new one.</summary>
+        bool GuestGone()
+        {
+            if (_guest != null) return false;
+            SpawnGuest();
+            return _guest == null;
+        }
+
+        PortafilterPickup Portafilter() => machine.portafilter != null
+            ? machine.portafilter
+            : (machine.playerHand != null ? machine.playerHand.GetComponentInChildren<PortafilterPickup>() : null);
+
+        bool PortafilterOnMachine() => machine.portafilter != null;
+
+        bool Ground()
+        {
+            var pf = Portafilter();
+            return pf != null && pf.currentState == PortafilterPickup.PortafilterState.GroundCoffee;
+        }
+
+        bool CupOnMachine(out bool filled)
+        {
+            filled = false;
+            bool any = false;
             foreach (var slot in machine.cupSlots)
             {
-                var c = slot.GetComponentInChildren<CupPickup>();
+                var c = slot != null ? slot.GetComponentInChildren<CupPickup>() : null;
                 if (c == null) continue;
-                cupOnMachine = true;
-                if (c.isFilled) filledOnMachine = true;
+                any = true;
+                if (c.isFilled) filled = true;
             }
-
-            if (filledOnMachine) return "5. Take the cup off the machine (E)";
-            if (pfOnMachine && ground && cupOnMachine) return "4. Hold the LEFT MOUSE button at the machine to brew espresso";
-            if (pfOnMachine && ground) return "3. Take an empty cup from the stack (E) and put it on the machine (E)";
-            if (!pfOnMachine && ground) return "3. Attach the portafilter to the machine (E)";
-            if (!pfOnMachine && pf != null) return "2. Hold E at the grinder to grind coffee";
-            return "2. Take the portafilter off the coffee machine (E)";
+            return any;
         }
 
-        static string StationName(OrderType t)
+        static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+
+        static T Nearest<T>(Vector3 to) where T : Component
         {
-            switch (t)
+            T best = null;
+            float bestD = float.MaxValue;
+            foreach (var c in FindObjectsByType<T>(FindObjectsInactive.Exclude))
             {
-                case OrderType.Americano:  return "HOT WATER";
-                case OrderType.Cappuccino: return "MILK FOAM";
-                case OrderType.Latte:      return "STEAMED MILK";
-                default: return "";
+                float d = (c.transform.position - to).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = c; }
             }
+            return best;
         }
+
+        // ── UI ─────────────────────────────────────────────────────────────────────
+
+        GameObject _skipGroup;
 
         void Build()
         {
             var hud = GameUI.Instance != null ? GameUI.Instance.transform.Find("GameUI_Canvas/HUD") : null;
             if (hud == null) { enabled = false; return; }
 
-            _panel = UIFactory.Panel("TutorialPanel", hud, UITheme.Background, 14);
-            var rt = (RectTransform)_panel.transform;
-            rt.anchorMin = new Vector2(0.5f, 1f);
-            rt.anchorMax = new Vector2(0.5f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0, -112);
-            rt.sizeDelta = new Vector2(760, 64);
+            const float w = 760f, h = 96f;
+            var go = UIFactory.Panel("TutorialPanel", hud, UITheme.Background, UITheme.RadiusCard);
+            // Bottom centre above the interaction prompt: the top of the screen is where guests and their bubbles are
+            _panel = UIFactory.Place((RectTransform)go.transform, 0.5f, 0f, new Vector2(0, BottomY), new Vector2(w, h));
+            UIFactory.AddDropShadow(_panel, new Vector2(0, -4), 0.35f, UITheme.RadiusCard + 4, 12f);
 
-            var stripe = UIFactory.Panel("Stripe", _panel.transform, UITheme.Accent, 2);
-            var sRt = (RectTransform)stripe.transform;
-            sRt.anchorMin = new Vector2(0, 0); sRt.anchorMax = new Vector2(0, 1);
-            sRt.pivot = new Vector2(0, 0.5f); sRt.sizeDelta = new Vector2(5, 0);
-
-            var caption = UIFactory.Label("Caption", _panel.transform, "HOW TO SERVE", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
-            var cRt = caption.rectTransform;
-            cRt.anchorMin = new Vector2(0, 1); cRt.anchorMax = new Vector2(1, 1); cRt.pivot = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(20, -6); cRt.sizeDelta = new Vector2(-30, 18);
-
-            _text = UIFactory.Label("Step", _panel.transform, "", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.LowerLeft);
+            _text = UIFactory.Label("Step", _panel, "", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+            _text.font = UITheme.UIFontBold;
+            _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             var tRt = _text.rectTransform;
             tRt.anchorMin = Vector2.zero; tRt.anchorMax = Vector2.one;
-            tRt.offsetMin = new Vector2(20, 8); tRt.offsetMax = new Vector2(-14, -20);
+            tRt.offsetMin = new Vector2(UITheme.Pad + 4, 10); tRt.offsetMax = new Vector2(-140, -10);
+
+            _progress = UIFactory.Label("Progress", _panel, "", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleRight);
+            UIFactory.Place(_progress.rectTransform, 1f, 1f, new Vector2(-UITheme.Pad, -14), new Vector2(100, 24));
+
+            _skipGroup = new GameObject("SkipHint", typeof(RectTransform));
+            _skipGroup.transform.SetParent(_panel, false);
+            UIFactory.Place((RectTransform)_skipGroup.transform, 1f, 0f, new Vector2(-UITheme.Pad, 14), new Vector2(100, 32));
+            var skip = UIFactory.Label("Skip", _skipGroup.transform, "Skip", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleRight);
+            UIFactory.Place(skip.rectTransform, 1f, 0.5f, Vector2.zero, new Vector2(44, 28));
+            var cap = UIFactory.KeyCap("SkipKey", _skipGroup.transform, skipKey.ToString());
+            UIFactory.Place((RectTransform)cap.transform, 1f, 0.5f, new Vector2(-52, 0), new Vector2(32, 32));
+
+            _panel.gameObject.SetActive(false);
+            BuildMarker();
+        }
+
+        /// <summary>Bottom centre normally; at the top, above the shop's scrim, while the shop is a tutorial step.</summary>
+        void PlacePanel(bool overShop)
+        {
+            if (overShop == _panelOnTop) return;
+            _panelOnTop = overShop;
+            var size = _panel.sizeDelta;
+            if (overShop)
+            {
+                UIFactory.Place(_panel, 0.5f, 1f, new Vector2(0, -UITheme.Margin), size);
+                var link = _panel.GetComponent<UIShadowLink>();
+                if (link != null && link.shadow != null) link.shadow.transform.SetAsLastSibling();
+                _panel.SetAsLastSibling();
+            }
+            else UIFactory.Place(_panel, 0.5f, 0f, new Vector2(0, BottomY), size);
+        }
+
+        bool _panelOnTop;
+        const float BottomY = 96 + 60 + UITheme.Gap + 8; // above the interaction prompt
+
+        void BuildMarker()
+        {
+            var go = new GameObject("TutorialMarker", typeof(RectTransform), typeof(Canvas));
+            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            _marker = (RectTransform)go.transform;
+            _marker.sizeDelta = new Vector2(100, 100);
+            _marker.localScale = Vector3.one * 0.006f;
+            var arrow = UIFactory.Icon("Arrow", _marker, UIIcons.Chevron, UITheme.Accent, 100);
+            UIFactory.StretchToParent(arrow.rectTransform);
+            go.SetActive(false);
+        }
+
+        void SetMarker(Transform target)
+        {
+            if (_marker == null) return;
+            if (target == null) { _marker.gameObject.SetActive(false); return; }
+            _marker.gameObject.SetActive(true);
+            float top;
+            var r = target.GetComponentInChildren<Renderer>();
+            top = r != null ? r.bounds.max.y + 0.45f : target.position.y + 1.5f;
+            float bob = Mathf.Sin(Time.unscaledTime * 4f) * 0.1f;
+            _marker.position = new Vector3(target.position.x, top + bob, target.position.z);
         }
     }
 }
