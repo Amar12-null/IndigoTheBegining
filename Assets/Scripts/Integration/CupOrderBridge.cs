@@ -89,7 +89,7 @@ namespace Indigo.Integration
             _lastType = drinkType;
 
             bool filled = HasDrink;
-            Color cupTint = filled ? Color.Lerp(Color.white, drinkType.Color(), 0.75f) : Color.white;
+            Color cupTint = filled ? Color.Lerp(Color.white, drinkType.Color(), 0.9f) : Color.white;
             Color liquid = new Color(0.30f, 0.16f, 0.07f);
             float foamSize = 0f;
             Vector3 size = Vector3.one; // espresso: small cup, crema only

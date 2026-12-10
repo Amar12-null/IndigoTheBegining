@@ -76,6 +76,28 @@ namespace Indigo.Customers
             return bubble;
         }
 
+        static readonly System.Collections.Generic.List<OrderBubble> _all = new System.Collections.Generic.List<OrderBubble>();
+        const float RowHeight = 0.8f;   // world height of one bubble plus a small gap
+        const float MinSpacing = 2.5f;  // bubbles closer than this sideways would overlap
+        Vector3 _base;
+
+        void OnEnable()  { _all.Add(this); }
+        void OnDisable() { _all.Remove(this); }
+
+        /// <summary>In a fixed order (oldest bubble first) each bubble moves up one row per close neighbour ahead of it.</summary>
+        float StackOffset(Vector3 basePos)
+        {
+            _base = basePos;
+            int row = 0;
+            foreach (var other in _all)
+            {
+                if (other == this) break; // only bubbles ahead in the list count
+                var d = other._base - basePos;
+                if (Mathf.Abs(d.y) < RowHeight && new Vector2(d.x, d.z).magnitude < MinSpacing) row++;
+            }
+            return row * RowHeight;
+        }
+
         public void MarkOrderTaken()
         {
             if (_check != null) _check.SetActive(true);
@@ -86,10 +108,11 @@ namespace Indigo.Customers
         {
             if (_owner == null) { Destroy(gameObject); return; }
 
-            // Position above the seated NPC
-            transform.position = _owner.CurrentTable != null
+            // Position above the seated NPC; neighbours' bubbles would overlap, so lift this one a row above them
+            var basePos = _owner.CurrentTable != null
                 ? _owner.CurrentTable.BubblePosition
                 : _owner.transform.position + Vector3.up * 1.8f;
+            transform.position = basePos + Vector3.up * StackOffset(basePos);
 
             // Billboard toward main camera (yaw only — keeps bubble upright)
             if (_cam == null) _cam = Camera.main;

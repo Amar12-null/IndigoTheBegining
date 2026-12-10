@@ -13,6 +13,7 @@ namespace Indigo.Shop
         public KeyCode toggleKey = KeyCode.B;
 
         private RectTransform _root;
+        private UIBackgroundBlur _blur;
         private RectTransform _list;
         private bool _isOpen;
         private readonly List<GameObject> _rows = new List<GameObject>();
@@ -54,6 +55,9 @@ namespace Indigo.Shop
             var dim = UIFactory.Panel("ShopDim", canvas, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
             _root = (RectTransform)dim.transform;
+            // Same backdrop as the pause menu: blurred scene, scrim on top
+            _blur = UIBackgroundBlur.Create(_root);
+            UIFactory.StretchToParent((RectTransform)UIFactory.Panel("Scrim", _root, UITheme.Scrim).transform);
 
             const float w = 1000f, inset = 36f;
             var card = UIFactory.Card("ShopPanel", _root, new Vector2(w, 640));
@@ -212,6 +216,7 @@ namespace Indigo.Shop
         public void Open()
         {
             if (_root == null) return;
+            if (_blur != null) _blur.Capture();
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
             _isOpen = true;

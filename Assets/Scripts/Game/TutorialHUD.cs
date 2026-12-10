@@ -326,6 +326,8 @@ namespace Indigo.Game
         {
             if (overShop == _panelOnTop) return;
             _panelOnTop = overShop;
+            // Opaque on top: it sits over the Day card, which must not show through
+            _panel.GetComponent<UnityEngine.UI.Image>().color = overShop ? UITheme.Panel : UITheme.Background;
             var size = _panel.sizeDelta;
             if (overShop)
             {

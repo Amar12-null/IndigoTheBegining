@@ -13,6 +13,16 @@ namespace Indigo.UI
 
         void Awake() { _image = GetComponent<RawImage>(); }
 
+        /// <summary>Full-screen blur behind everything else in <paramref name="parent"/>; call Capture() when the modal opens.</summary>
+        public static UIBackgroundBlur Create(Transform parent)
+        {
+            var go = new GameObject("Blur", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            go.transform.SetParent(parent, false);
+            go.transform.SetAsFirstSibling();
+            UIFactory.StretchToParent((RectTransform)go.transform);
+            return go.AddComponent<UIBackgroundBlur>();
+        }
+
         public void Capture()
         {
             var cam = Camera.main;

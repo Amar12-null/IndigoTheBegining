@@ -8,6 +8,7 @@ namespace Indigo.Game
     {
         private RectTransform _root;
         private CanvasGroup _cg;
+        private UIBackgroundBlur _blur;
         private Text _dayLabel;
         private Text _ratingLabel;
         private Text _servedLabel;
@@ -40,6 +41,9 @@ namespace Indigo.Game
             UIFactory.StretchToParent((RectTransform)dim.transform);
             _root = (RectTransform)dim.transform;
             _cg = dim.AddComponent<CanvasGroup>();
+            // Same backdrop as the pause menu: blurred scene, scrim on top
+            _blur = UIBackgroundBlur.Create(_root);
+            UIFactory.StretchToParent((RectTransform)UIFactory.Panel("Scrim", _root, UITheme.Scrim).transform);
 
             const float w = 520f, inset = 36f;
             var card = UIFactory.Card("EndOfDayPanel", _root, new Vector2(w, 446));
@@ -99,6 +103,7 @@ namespace Indigo.Game
         void Show(DaySummary s)
         {
             if (_root == null) return;
+            if (_blur != null) _blur.Capture();
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
 

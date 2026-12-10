@@ -26,10 +26,7 @@ namespace Indigo.UI
             _root = root;
             _cg = root.GetComponent<CanvasGroup>();
 
-            var blurGo = new GameObject("Blur", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
-            blurGo.transform.SetParent(root.transform, false);
-            UIFactory.StretchToParent((RectTransform)blurGo.transform);
-            _blur = blurGo.AddComponent<UIBackgroundBlur>();
+            _blur = UIBackgroundBlur.Create(root.transform);
 
             var dim = UIFactory.Panel("Dim", root.transform, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);

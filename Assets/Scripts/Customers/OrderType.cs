@@ -37,7 +37,7 @@ namespace Indigo.Customers
             {
                 case OrderType.Espresso:   return new UnityEngine.Color(0.86f, 0.30f, 0.24f, 1f); // red
                 case OrderType.Cappuccino: return new UnityEngine.Color(0.33f, 0.60f, 0.95f, 1f); // blue
-                case OrderType.Latte:      return new UnityEngine.Color(1.00f, 0.76f, 0.22f, 1f); // warm yellow (pale yellow read olive under the café light)
+                case OrderType.Latte:      return new UnityEngine.Color(1.00f, 0.62f, 0.12f, 1f); // amber (yellow reads olive on the grey porcelain under the café light)
                 case OrderType.Americano:  return new UnityEngine.Color(0.66f, 0.45f, 0.92f, 1f); // purple
                 default: return UnityEngine.Color.white;
             }
