@@ -47,34 +47,18 @@ namespace Indigo.Progression
             }
         }
 
+        public static void Restore(int level, int currentXp, int totalXp)
+        {
+            Level = Mathf.Max(1, level);
+            CurrentXp = Mathf.Max(0, currentXp);
+            TotalXp = Mathf.Max(0, totalXp);
+        }
+
         public static void ResetProgress()
         {
             Level = 1;
             CurrentXp = 0;
             TotalXp = 0;
-        }
-    }
-
-    public class XpBridge : MonoBehaviour
-    {
-        [Tooltip("Resetuje XP na 0 i level na 1 kad scena startuje.")]
-        public bool resetOnStart = true;
-
-        void OnEnable()
-        {
-            if (resetOnStart) PlayerProgression.ResetProgress();
-            MoneyManager.OnTipReceived += HandleTip;
-        }
-
-        void OnDisable()
-        {
-            MoneyManager.OnTipReceived -= HandleTip;
-        }
-
-        void HandleTip(int _, Vector3 __, Satisfaction sat)
-        {
-            int xp = PlayerProgression.XpForSatisfaction(sat);
-            PlayerProgression.AddXp(xp);
         }
     }
 }

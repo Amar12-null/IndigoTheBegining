@@ -1,125 +1,137 @@
 using UnityEngine;
+using Indigo.Interaction;
 
-public class CoffeeMachineSlot : MonoBehaviour
+public class CoffeeMachineSlot : MonoBehaviour, IInteractable
 {
     [Header("Portafilter Postavke")]
     public PortafilterPickup portafilter; // Trenutni portafilter na aparatu (skripta ga sama popunjava)
-    public Transform portafilterSlot;     // NOVO: Mjesto (prazan objekat) gdje se portafilter kači na aparat
-    
+    public Transform portafilterSlot;     // Mjesto (prazan objekat) gdje se portafilter kači na aparat
+
     [Header("Multi-Cup Postavke")]
-    public Transform[] cupSlots;         
-    
-    public Transform playerHand;         
-    public float brewTime = 3f;          
-    
+    public Transform[] cupSlots;
+
+    public Transform playerHand;
+    public float brewTime = 3f;
+
     private float currentBrewTimer = 0f;
     private bool playerNear = false;
+
+    public string PromptKey => CanBrew() ? "LMB" : "E";
+
+    float BrewTime => brewTime * Indigo.Shop.Upgrades.BrewTimeMultiplier();
+
+    public string PromptText
+    {
+        get
+        {
+            if (CanBrew())
+                return currentBrewTimer > 0f
+                    ? "Brewing... " + Mathf.RoundToInt(currentBrewTimer / BrewTime * 100f) + "%"
+                    : "Hold: brew espresso";
+
+            var heldCup = playerHand.GetComponentInChildren<CupPickup>();
+            var heldPf = playerHand.GetComponentInChildren<PortafilterPickup>();
+            if (heldPf != null) return portafilter == null ? "Attach portafilter" : null;
+            if (heldCup != null) return GetEmptyCupSlot() != null && !heldCup.isFilled ? "Place cup" : null;
+            if (GetReadyCup() != null) return "Take cup";
+            if (portafilter != null) return "Remove portafilter";
+            return null;
+        }
+    }
 
     void Update()
     {
         if (!playerNear) return;
 
         // 1. POSTAVLJANJE I UZIMANJE STVARI (Tipka E)
-        if (Input.GetKeyDown(KeyCode.E))
+        if (Input.GetKeyDown(KeyCode.E) && InteractionFocus.Is(this))
         {
             CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
             PortafilterPickup heldPortafilter = playerHand.GetComponentInChildren<PortafilterPickup>();
-                ArmOverride arm = playerHand.GetComponentInParent<ArmOverride>();
+            ArmOverride arm = playerHand.GetComponentInParent<ArmOverride>();
 
             // Slučaj A: Držiš PORTAFILTER -> Stavi ga na aparat
-            
             if (heldPortafilter != null && portafilter == null)
             {
-                portafilter = heldPortafilter; 
-                
+                portafilter = heldPortafilter;
                 portafilter.transform.SetParent(portafilterSlot);
                 portafilter.transform.localPosition = Vector3.zero;
                 portafilter.transform.localRotation = Quaternion.identity;
                 portafilter.isOnMachine = true;
-                
-                // NOVO: Moramo reći igri da ga više NE DRŽIŠ!
-                portafilter.isPickedUp = false; 
-                
-                playerHand.GetComponentInParent<ArmOverride>().isHoldingRight = false; 
-                Debug.Log("Portafilter postavljen na aparat!");
+                portafilter.isPickedUp = false;
+                if (arm != null) arm.isHoldingRight = false;
             }
-            // Slučaj B: Držiš ŠOLJICU -> Stavi je na aparat
-            else if (heldCup != null)
+            // Slučaj B: Držiš PRAZNU ŠOLJICU -> Stavi je na aparat (puna šolja ostaje u ruci)
+            else if (heldCup != null && !heldCup.isFilled)
             {
                 Transform emptySlot = GetEmptyCupSlot();
                 if (emptySlot != null)
                 {
-                    heldCup.transform.SetParent(emptySlot);
-                    heldCup.transform.localPosition = Vector3.zero;
-                    heldCup.transform.localRotation = Quaternion.identity;
-                    
-                    playerHand.GetComponentInParent<ArmOverride>().isHoldingRight = false;
-                    Debug.Log("Šoljica stavljena na aparat!");
-                }
-                else
-                {
-                    Debug.Log("Nema mjesta za još šoljica!");
+                    heldCup.PutOnMachine(emptySlot);
+                    if (arm != null) arm.isHoldingRight = false;
                 }
             }
             // Slučaj C: RUKE SU PRAZNE -> Uzmi nešto sa aparata
             else if (heldCup == null && heldPortafilter == null)
             {
                 CupPickup readyCup = GetReadyCup();
-                
+
                 // Prioritet 1: Uzmi kafu ako je ima
                 if (readyCup != null)
                 {
                     readyCup.transform.SetParent(playerHand);
                     readyCup.transform.localPosition = Vector3.zero;
                     readyCup.transform.localRotation = Quaternion.identity;
-
+                    readyCup.isPickedUp = true;
+                    readyCup.isOnMachine = false;
                     if (arm != null) arm.isHoldingRight = true;
-                    Debug.Log("Uzeta kafa sa aparata!");
                 }
                 // Prioritet 2: Ako nema kafe za uzeti, skini portafilter
-               // Prioritet 2: Ako nema kafe za uzeti, skini portafilter
                 else if (portafilter != null)
                 {
                     portafilter.transform.SetParent(playerHand);
                     portafilter.transform.localPosition = Vector3.zero;
                     portafilter.transform.localRotation = Quaternion.identity;
                     portafilter.isOnMachine = false;
-                    
-                    // NOVO: Igra mora znati da si ga OPET UZEO!
-                    portafilter.isPickedUp = true; 
-                    
+                    portafilter.isPickedUp = true;
                     if (arm != null) arm.isHoldingRight = true;
-                    
-                    portafilter = null; 
-                    Debug.Log("Portafilter skinut sa aparata!");
+                    portafilter = null;
                 }
             }
         }
 
         // 2. LOGIKA KUHANJA KAFE (Držanje lijevog klika)
-        if (portafilter != null && portafilter.currentState == PortafilterPickup.PortafilterState.GroundCoffee && HasUnfilledCup())
+        if (CanBrew() && !Indigo.UI.UIEvents.IsPaused)
         {
-            if (Input.GetMouseButton(0)) 
+            if (Input.GetMouseButton(0))
             {
+                if (currentBrewTimer == 0f) PlaySfx(Indigo.Audio.SfxId.BrewStart);
                 currentBrewTimer += Time.deltaTime;
-                Debug.Log("Kuham kafu... " + Mathf.RoundToInt((currentBrewTimer / brewTime) * 100) + "%");
 
-                if (currentBrewTimer >= brewTime)
+                if (currentBrewTimer >= BrewTime)
                 {
                     FillAllCups();
-                    
                     portafilter.currentState = PortafilterPickup.PortafilterState.UsedCoffee;
                     if (portafilter.coffeeVisual != null) portafilter.coffeeVisual.SetActive(false);
-
                     currentBrewTimer = 0f;
-                    Debug.Log("Kafa uspješno skuhana!");
+                    PlaySfx(Indigo.Audio.SfxId.BrewDone);
                 }
             }
-            else if (Input.GetMouseButtonUp(0))
-            {
-                currentBrewTimer = 0f; 
-            }
+            else currentBrewTimer = 0f;
         }
+        else currentBrewTimer = 0f;
+    }
+
+    bool CanBrew()
+    {
+        return portafilter != null
+            && portafilter.currentState == PortafilterPickup.PortafilterState.GroundCoffee
+            && HasUnfilledCup();
+    }
+
+    static void PlaySfx(Indigo.Audio.SfxId id)
+    {
+        if (Indigo.Audio.SoundManager.Instance != null) Indigo.Audio.SoundManager.Instance.Play(id);
     }
 
     private Transform GetEmptyCupSlot()
@@ -163,18 +175,26 @@ public class CoffeeMachineSlot : MonoBehaviour
     {
         foreach (Transform slot in cupSlots)
         {
-            if (slot.childCount > 0)
-            {
-                CupPickup cup = slot.GetComponentInChildren<CupPickup>();
-                if (cup != null && !cup.isFilled)
-                {
-                    cup.isFilled = true;
-                    if (cup.coffeeLiquid != null) cup.coffeeLiquid.SetActive(true); 
-                }
-            }
+            if (slot.childCount == 0) continue;
+            CupPickup cup = slot.GetComponentInChildren<CupPickup>();
+            if (cup == null || cup.isFilled) continue;
+            cup.FillCoffee();
+            var bridge = cup.GetComponent<Indigo.Integration.CupOrderBridge>();
+            if (bridge != null) bridge.SetDrink(Indigo.Customers.OrderType.Espresso);
         }
     }
 
-    private void OnTriggerEnter(Collider other) { if (other.CompareTag("Player")) playerNear = true; }
-    private void OnTriggerExit(Collider other) { if (other.CompareTag("Player")) playerNear = false; }
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerNear = true;
+        InteractionFocus.Enter(this);
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerNear = false;
+        InteractionFocus.Exit(this);
+    }
 }

@@ -6,7 +6,7 @@ namespace Indigo.UI
     public class HelpHUD : MonoBehaviour
     {
         [TextArea]
-        public string controlsText = "E Interact   ·   Q Drop   ·   B Shop   ·   ESC Pause";
+        public string controlsText = "E Interact (hold at stations)   ·   LMB Brew   ·   B Shop   ·   ESC Pause";
 
         void Start()
         {
@@ -28,7 +28,7 @@ namespace Indigo.UI
             rt.anchorMax = new Vector2(0.5f, 0f);
             rt.pivot     = new Vector2(0.5f, 0f);
             rt.anchoredPosition = new Vector2(0, 24);
-            rt.sizeDelta = new Vector2(540, 30);
+            rt.sizeDelta = new Vector2(640, 30);
 
             var label = UIFactory.Label("Text", go.transform, controlsText, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.MiddleCenter);
             var lRt = label.rectTransform;

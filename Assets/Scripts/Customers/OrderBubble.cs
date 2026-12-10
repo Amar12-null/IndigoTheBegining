@@ -8,6 +8,7 @@ namespace Indigo.Customers
     {
         private Customer _owner;
         private Text _label;
+        private Text _caption;
         private Image _panel;
         private Image _accent;
         private Image _patienceFill;
@@ -29,7 +30,7 @@ namespace Indigo.Customers
             scaler.referencePixelsPerUnit = 100f;
 
             var rt = (RectTransform)go.transform;
-            rt.sizeDelta = new Vector2(260, 110);
+            rt.sizeDelta = new Vector2(330, 110);
             rt.localScale = Vector3.one * 0.005f;
 
             var bubble = go.AddComponent<OrderBubble>();
@@ -48,13 +49,26 @@ namespace Indigo.Customers
             aRt.anchoredPosition = Vector2.zero;
             bubble._accent = accent.GetComponent<Image>();
 
+            // Drink icon: same colour as the cup, so the player matches cup ↔ order at a glance
+            var icon = UIFactory.Panel("Icon", panel.transform, owner.Order.Color(), 30);
+            var iRt = (RectTransform)icon.transform;
+            iRt.anchorMin = new Vector2(0, 0.5f);
+            iRt.anchorMax = new Vector2(0, 0.5f);
+            iRt.pivot = new Vector2(0, 0.5f);
+            iRt.sizeDelta = new Vector2(62, 62);
+            iRt.anchoredPosition = new Vector2(16, 6);
+            var letter = UIFactory.Label("Letter", icon.transform, owner.Order.ShortCode(), UITheme.FontHeader, Color.white, TextAnchor.MiddleCenter);
+            letter.fontStyle = FontStyle.Bold;
+            UIFactory.StretchToParent(letter.rectTransform);
+
             var caption = UIFactory.Label("Caption", panel.transform, "WANTS", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
             var cRt = caption.rectTransform;
             cRt.anchorMin = new Vector2(0, 1);
             cRt.anchorMax = new Vector2(1, 1);
             cRt.pivot = new Vector2(0, 1);
-            cRt.anchoredPosition = new Vector2(18, -10);
-            cRt.sizeDelta = new Vector2(-28, 18);
+            cRt.anchoredPosition = new Vector2(90, -10);
+            cRt.sizeDelta = new Vector2(-100, 18);
+            bubble._caption = caption;
 
             var label = UIFactory.Label("Order", panel.transform, owner.Order.DisplayName(), UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
             label.fontStyle = FontStyle.Bold;
@@ -62,18 +76,18 @@ namespace Indigo.Customers
             lRt.anchorMin = new Vector2(0, 0);
             lRt.anchorMax = new Vector2(1, 1);
             lRt.pivot = new Vector2(0.5f, 0.5f);
-            lRt.anchoredPosition = new Vector2(8, 4);
-            lRt.sizeDelta = new Vector2(-28, -40);
+            lRt.anchoredPosition = new Vector2(44, 4);
+            lRt.sizeDelta = new Vector2(-100, -40);
             bubble._label = label;
 
             // Patience bar background (track)
-            float trackWidth = 220f;
+            float trackWidth = 220f; // 90 + 220 + margin fits the 330 wide bubble
             var track = UIFactory.Panel("PatienceTrack", panel.transform, UITheme.PanelLight, 4);
             var tRt = (RectTransform)track.transform;
             tRt.anchorMin = new Vector2(0, 0);
             tRt.anchorMax = new Vector2(0, 0);
             tRt.pivot = new Vector2(0, 0);
-            tRt.anchoredPosition = new Vector2(18, 10);
+            tRt.anchoredPosition = new Vector2(90, 10);
             tRt.sizeDelta = new Vector2(trackWidth, 8);
 
             // Patience bar fill
@@ -96,6 +110,7 @@ namespace Indigo.Customers
         {
             _orderTaken = true;
             if (_label != null) _label.text = _owner.Order.DisplayName() + "  ✓";
+            if (_caption != null) _caption.text = _owner.Order.Recipe().ToUpper();
         }
 
         void LateUpdate()

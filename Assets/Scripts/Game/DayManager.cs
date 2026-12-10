@@ -44,12 +44,27 @@ namespace Indigo.Game
         public event Action<DayPhase> OnPhaseChanged;
 
         private float _startCountdown;
+        private float _baseMinInterval, _baseMaxInterval;
+
+        /// <summary>Multiplier for customer patience on the current day (never below half).</summary>
+        public float PatienceMultiplier => Mathf.Max(0.5f, Mathf.Pow(patienceShrink, Mathf.Max(0, CurrentDay - 1)));
 
         void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             if (spawner == null) spawner = FindAnyObjectByType<CustomerSpawner>();
+            if (spawner != null)
+            {
+                _baseMinInterval = spawner.minSpawnInterval;
+                _baseMaxInterval = spawner.maxSpawnInterval;
+            }
+            // Statics outlive scene loads: start clean, then continue from the save if there is one.
+            MoneyManager.ResetSession();
+            Indigo.Progression.PlayerProgression.ResetProgress();
+            Indigo.Shop.Upgrades.ResetAll();
+            OrderRegistry.Clear();
+            CurrentDay = SaveGame.Load();
         }
 
         void OnDestroy()
@@ -98,15 +113,17 @@ namespace Indigo.Game
         void ApplyDifficulty(int day)
         {
             if (spawner == null) return;
+            // From the base values, not the previous day's, so growth stays k^(day-1) instead of compounding.
             float k = Mathf.Pow(spawnRateGrowth, day - 1);
-            spawner.minSpawnInterval = Mathf.Max(1.5f, spawner.minSpawnInterval / k);
-            spawner.maxSpawnInterval = Mathf.Max(3f,   spawner.maxSpawnInterval / k);
+            spawner.minSpawnInterval = Mathf.Max(1.5f, _baseMinInterval / k);
+            spawner.maxSpawnInterval = Mathf.Max(3f,   _baseMaxInterval / k);
         }
 
         void EndDay()
         {
             TimeRemaining = 0f;
             SetPhase(DayPhase.Ended);
+            foreach (var c in FindObjectsByType<Customer>()) c.LeaveCalmly(); // closing time
 
             int dayServed = MoneyManager.CustomersServed - DayServed;
             int dayLost   = MoneyManager.CustomersLost - DayLost;
@@ -120,6 +137,7 @@ namespace Indigo.Game
                 Earned = dayEarned,
                 Rating = ComputeRating(dayServed, dayLost),
             };
+            SaveGame.Save(CurrentDay);
             OnDayEnded?.Invoke(summary);
         }
 

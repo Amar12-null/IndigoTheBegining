@@ -30,6 +30,34 @@ namespace Indigo.Customers
             }
         }
 
+        /// <summary>Signature colour: cup tint, bubble icon and ticket dot all use it, so a drink reads at a glance.</summary>
+        public static UnityEngine.Color Color(this OrderType t)
+        {
+            switch (t)
+            {
+                case OrderType.Espresso:   return new UnityEngine.Color(0.86f, 0.30f, 0.24f, 1f); // red
+                case OrderType.Cappuccino: return new UnityEngine.Color(0.33f, 0.60f, 0.95f, 1f); // blue
+                case OrderType.Latte:      return new UnityEngine.Color(0.98f, 0.80f, 0.36f, 1f); // yellow
+                case OrderType.Americano:  return new UnityEngine.Color(0.66f, 0.45f, 0.92f, 1f); // purple
+                default: return UnityEngine.Color.white;
+            }
+        }
+
+        public static string ShortCode(this OrderType t) => t.ToString().Substring(0, 1);
+
+        /// <summary>How to make it, shown to the player.</summary>
+        public static string Recipe(this OrderType t)
+        {
+            switch (t)
+            {
+                case OrderType.Espresso:   return "Espresso from the machine";
+                case OrderType.Americano:  return "Espresso + hot water";
+                case OrderType.Cappuccino: return "Espresso + milk foam";
+                case OrderType.Latte:      return "Espresso + steamed milk";
+                default: return "";
+            }
+        }
+
         public static int BasePrice(this OrderType t)
         {
             switch (t)

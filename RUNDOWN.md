@@ -4,6 +4,20 @@ Ovaj dokument opisuje sve dodano za NPC customer system, day progression, money/
 
 ---
 
+## 0. STANJE (decembar 2026)
+
+Sve iz sekcije 3 je **već postavljeno u `KaficDesign.unity`** (GameSystems, GameUI, NavMesh, 14 stolica kao sjedišta, ulaz/izlaz u bašti, stanice za recepte). Igra je testirana u Play modu. Glavni meni (`MainMenu`) pokreće `KaficDesign`.
+
+Dodato poslije prvog rundowna:
+- `Interaction/InteractionFocus.cs` — E djeluje samo na najbliži objekat ispred igrača + prompt na ekranu.
+- Recepti: aparat uvijek pravi Espresso; Americano/Cappuccino/Latte se prave na `DrinkAddonStation`.
+- Svako piće ima svoju boju (crveni E, plavi C, žuti L, ljubičasti A), oblik šolje, tekućinu i pjenu; ista boja je u oblačiću i listi narudžbi.
+- Dostava i sa tacne; poruka "Wrong drink!" za pogrešno piće.
+- Menu upgrade-i (Cappuccino/Latte se otključavaju), Electric Grinder, Pro Machine; shop u 2 kolone.
+- `SaveGame.cs` — snima na kraju dana (PlayerPrefs); meni ima Continue / New Game.
+- `TutorialHUD.cs` — vodi kroz prvo posluživanje; `DayLightSync.cs` — sunce prati radni dan.
+- Zvukovi: ako klip nije dodijeljen, `SoundManager` pravi jednostavan sintetizovani zvuk.
+
 ## 1. NOVI FAJLOVI
 
 ### `Assets/Scripts/Audio/` (novi folder)
@@ -24,7 +38,7 @@ Ovaj dokument opisuje sve dodano za NPC customer system, day progression, money/
 | Fajl | Opis |
 |---|---|
 | `CupOrderBridge.cs` | Bridge između Amarovog `CupPickup` i NPC sistema. Polling-based, ne mijenja Amarov kod. |
-| `DrinkSelectorStation.cs` | Pored CoffeeMachineSlot-a. Tipke 1-4 biraju piće, dodjeljuje drinkType brewovanim šoljama. |
+| `DrinkAddonStation.cs` | Korak recepta: drži E sa Espressom u ruci → Americano (topla voda), Cappuccino (pjena), Latte (mlijeko). Tri stanice stoje na polici iza šanka. (Zamijenio stari `DrinkSelectorStation` sa tipkama 1-4.) |
 
 ### `Assets/Scripts/Progression/` (novi folder)
 | Fajl | Opis |
@@ -150,7 +164,7 @@ Besplatni izvori: [freesound.org](https://freesound.org), [kenney.nl/assets/inte
 2. Day 1 počinje za ~3s, NPC počnu da dolaze
 3. Pristupi NPC-u → **E** da uzmeš narudžbu
 4. Idi do mašine: pokupi portafilter (Amarova logika), mljej (E), na mašinu, postavi cup
-5. Pritisni **1-4** kod mašine da izabereš tip pića
+5. (Za Americano/Cappuccino/Latte) sa Espressom u ruci drži **E** kod odgovarajuće stanice na polici
 6. Hold left click — brewing
 7. Pokupi šolju, donesi gostu → **E** dostavi
 8. **+$X** popup, XP raste, gost ode
@@ -169,8 +183,8 @@ Besplatni izvori: [freesound.org](https://freesound.org), [kenney.nl/assets/inte
 | **Space** | Skok |
 | **R** | Čučanj |
 | **E** | Interakcija (pickup, take order, deliver, place) |
-| **Q** | Drop cup (ako je u CupPickup integraciji) |
-| **1-4** | Drink select kod mašine (Espresso/Cappuccino/Latte/Americano) |
+| **E (drži)** | Mljevenje kafe / stanice za recepte |
+| **LMB (drži)** | Kuhanje espressa na aparatu |
 | **B** | Otvori/zatvori Shop |
 | **ESC** | Pauza |
 
@@ -220,7 +234,7 @@ Besplatni izvori: [freesound.org](https://freesound.org), [kenney.nl/assets/inte
 
 ## 9. POZNATI PROBLEMI / NAPOMENE
 
-- **Nisam pokrenuo Unity Play** — samo static code analysis. Mogući issue-i pri prvom run-u.
+- Stara test-kuhinja `KafaLogika` (daleko od kafića) i dalje je u sceni; ne smeta, ali se može obrisati.
 - **SoundManager treba clip-ove** — sve je tiho dok se ne assignuju AudioClip fajlovi.
 - **Bez NavMesh Surface** + Bake-a NPC neće hodati.
 - **Bez Player tag-a** NPC neće detektovati igrača za interakciju.

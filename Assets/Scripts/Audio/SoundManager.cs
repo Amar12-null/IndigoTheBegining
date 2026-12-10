@@ -108,23 +108,83 @@ namespace Indigo.Audio
 
         public void Play(SfxId id)
         {
-            if (_byId == null || !_byId.TryGetValue(id, out var entry)) return;
-            if (entry.clip == null) return;
+            var clip = Resolve(id, out var entry);
+            if (clip == null) return;
 
             var src = _sfxPool[_nextSource];
             _nextSource = (_nextSource + 1) % _sfxPool.Count;
 
-            src.clip = entry.clip;
-            src.volume = entry.volume * sfxVolume * masterVolume;
-            src.pitch = Random.Range(entry.pitchMin, entry.pitchMax);
+            src.clip = clip;
+            src.volume = (entry != null ? entry.volume : 0.5f) * sfxVolume * masterVolume;
+            src.pitch = entry != null ? Random.Range(entry.pitchMin, entry.pitchMax) : Random.Range(0.97f, 1.03f);
             src.Play();
         }
 
         public void PlayAt(SfxId id, Vector3 worldPos)
         {
-            if (_byId == null || !_byId.TryGetValue(id, out var entry)) return;
-            if (entry.clip == null) return;
-            AudioSource.PlayClipAtPoint(entry.clip, worldPos, entry.volume * sfxVolume * masterVolume);
+            var clip = Resolve(id, out var entry);
+            if (clip == null) return;
+            AudioSource.PlayClipAtPoint(clip, worldPos, (entry != null ? entry.volume : 0.5f) * sfxVolume * masterVolume);
+        }
+
+        // ---- fallback: tiny synthesized blips so the game is never silent while real clips are missing ----
+
+        static readonly Dictionary<SfxId, AudioClip> _synth = new Dictionary<SfxId, AudioClip>();
+
+        AudioClip Resolve(SfxId id, out SfxEntry entry)
+        {
+            entry = null;
+            if (_byId != null && _byId.TryGetValue(id, out entry) && entry.clip != null) return entry.clip;
+            if (!_synth.TryGetValue(id, out var clip) || clip == null) _synth[id] = clip = Synth(id);
+            return clip;
+        }
+
+        static AudioClip Synth(SfxId id)
+        {
+            float[] notes; float noteLen; bool square = false; bool noise = false;
+            switch (id)
+            {
+                case SfxId.TipCoin:         notes = new[] { 1318f, 1760f }; noteLen = 0.07f; break;
+                case SfxId.DeliverySuccess: notes = new[] { 660f, 880f };   noteLen = 0.08f; break;
+                case SfxId.LevelUp:         notes = new[] { 523f, 659f, 784f, 1046f }; noteLen = 0.09f; break;
+                case SfxId.Purchase:        notes = new[] { 880f, 1175f };  noteLen = 0.07f; break;
+                case SfxId.DayStart:        notes = new[] { 523f, 784f };   noteLen = 0.16f; break;
+                case SfxId.DayEnd:          notes = new[] { 784f, 659f, 523f }; noteLen = 0.18f; break;
+                case SfxId.CustomerAngry:   notes = new[] { 233f, 185f };   noteLen = 0.15f; square = true; break;
+                case SfxId.BrewDone:        notes = new[] { 1568f };        noteLen = 0.35f; break;
+                case SfxId.BrewStart:
+                case SfxId.BrewLoop:        notes = new[] { 0f };           noteLen = 0.5f; noise = true; break;
+                case SfxId.Pickup:          notes = new[] { 700f };         noteLen = 0.05f; break;
+                case SfxId.Drop:            notes = new[] { 350f };         noteLen = 0.06f; break;
+                case SfxId.Place:           notes = new[] { 520f };         noteLen = 0.05f; break;
+                case SfxId.DoorOpen:        notes = new[] { 300f, 450f };   noteLen = 0.07f; break;
+                default:                    notes = new[] { 1000f };        noteLen = 0.03f; break;
+            }
+
+            const int rate = 22050;
+            int perNote = Mathf.CeilToInt(noteLen * rate);
+            var data = new float[perNote * notes.Length];
+            var rng = new System.Random(1);
+            float lp = 0f;
+            for (int n = 0; n < notes.Length; n++)
+            {
+                for (int i = 0; i < perNote; i++)
+                {
+                    float t = (float)i / rate;
+                    float env = Mathf.Exp(-t * (noise ? 6f : 18f)) * Mathf.Clamp01(i / 40f);
+                    float v;
+                    if (noise) { lp += ((float)rng.NextDouble() * 2f - 1f - lp) * 0.15f; v = lp; }
+                    else
+                    {
+                        v = Mathf.Sin(2f * Mathf.PI * notes[n] * t);
+                        if (square) v = Mathf.Sign(v) * 0.5f;
+                    }
+                    data[n * perNote + i] = v * env * 0.6f;
+                }
+            }
+            var clip = AudioClip.Create("synth_" + id, data.Length, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         public void PlayMusic(AudioClip clip)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Indigo.Customers;
 using Indigo.UI;
@@ -5,66 +6,191 @@ using Indigo.UI;
 namespace Indigo.Integration
 {
     /// <summary>
-    /// Bridge između Amarovog CupPickup-a i mog NPC sistema.
-    /// Kači se na cup prefab pored CupPickup-a. Ne mijenja njegovu logiku.
+    /// Sits on the cup prefab next to CupPickup. Owns which drink the cup holds, makes every drink
+    /// look different (cup tint, liquid colour, foam, size) and reports the cup in hand to the HUD.
+    /// The machine always brews Espresso; DrinkAddonStation turns it into the other drinks.
     /// </summary>
     [RequireComponent(typeof(CupPickup))]
     public class CupOrderBridge : MonoBehaviour
     {
-        [Tooltip("Tip pića koji ova šolja predstavlja. Postavlja se ručno na prefabu ili dinamički od DrinkSelectorStation-a kad se skuha.")]
         public OrderType drinkType = OrderType.Espresso;
 
-        [Tooltip("Da li se drinkType zaključava nakon što ga DrinkSelector postavi.")]
-        public bool autoLockOnAssigned = true;
+        [Header("Visual parts (set on the prefab)")]
+        public Renderer cupRenderer;
+        public Renderer liquidRenderer;
+        public Renderer foamRenderer;
 
-        public bool IsDrinkTypeAssigned { get; private set; }
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        private CupPickup _cup;
-        private bool _lastIsPickedUp;
-        private bool _wasHeldByUs;
+        CupPickup _cup;
+        MaterialPropertyBlock _mpb;
+        Vector3 _cupScale, _liquidScale, _liquidPos, _foamPos;
+        bool _inHand;
+        Transform _lastParent;
+        bool _lastFilled;
+        OrderType _lastType;
+        bool _visualApplied;
+
+        public bool HasDrink => _cup != null && _cup.isFilled;
+        public bool InHand => _inHand;
+        public string Label => HasDrink ? drinkType.DisplayName() : "Empty cup";
 
         void Awake()
         {
             _cup = GetComponent<CupPickup>();
+            _mpb = new MaterialPropertyBlock();
+            if (cupRenderer != null) _cupScale = cupRenderer.transform.localScale;
+            if (liquidRenderer != null)
+            {
+                _liquidScale = liquidRenderer.transform.localScale;
+                _liquidPos = liquidRenderer.transform.localPosition;
+            }
+            if (foamRenderer != null) _foamPos = foamRenderer.transform.localPosition;
         }
 
-        public void AssignDrinkType(OrderType t)
+        /// <summary>Called when the machine fills the cup and by add-on stations.</summary>
+        public void SetDrink(OrderType t)
         {
-            if (IsDrinkTypeAssigned && autoLockOnAssigned) return;
             drinkType = t;
-            IsDrinkTypeAssigned = true;
+            ApplyVisual();
+            if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
         }
 
         void Update()
         {
-            if (_cup == null) return;
-
-            bool nowPicked = _cup.isPickedUp;
-            if (nowPicked && !_lastIsPickedUp)
+            if (transform.parent != _lastParent)
             {
-                string state = _cup.isFilled ? "Ready" : "Empty";
-                UIEvents.SetHeldItem(drinkType.DisplayName(), state);
-                _wasHeldByUs = true;
-            }
-            else if (!nowPicked && _lastIsPickedUp && _wasHeldByUs)
-            {
-                if (UIEvents.CurrentHeldName == drinkType.DisplayName())
-                    UIEvents.ClearHeldItem();
-                _wasHeldByUs = false;
-            }
-            else if (nowPicked && _wasHeldByUs && _cup.isFilled
-                     && UIEvents.CurrentHeldState != "Ready")
-            {
-                UIEvents.SetHeldItem(drinkType.DisplayName(), "Ready");
+                _lastParent = transform.parent;
+                bool nowInHand = ComputeInHand();
+                if (nowInHand != _inHand)
+                {
+                    _inHand = nowInHand;
+                    if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
+                    else if (UIEvents.CurrentHeldName == Label) UIEvents.ClearHeldItem();
+                }
             }
 
-            _lastIsPickedUp = nowPicked;
+            if (!_visualApplied || _lastFilled != HasDrink || _lastType != drinkType)
+            {
+                ApplyVisual();
+                if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready" : "Empty");
+            }
+        }
+
+        bool ComputeInHand()
+        {
+            return GetComponentInParent<PlayerMovement>() != null && GetComponentInParent<ServingTray>() == null;
+        }
+
+        void ApplyVisual()
+        {
+            _visualApplied = true;
+            _lastFilled = HasDrink;
+            _lastType = drinkType;
+
+            bool filled = HasDrink;
+            Color cupTint = filled ? Color.Lerp(Color.white, drinkType.Color(), 0.75f) : Color.white;
+            Color liquid = new Color(0.30f, 0.16f, 0.07f);
+            float foamSize = 0f;
+            Vector3 size = Vector3.one; // espresso: small cup, crema only
+
+            switch (drinkType)
+            {
+                case OrderType.Espresso:
+                    size = new Vector3(0.8f, 0.8f, 0.8f);
+                    liquid = new Color(0.36f, 0.20f, 0.09f);
+                    break;
+                case OrderType.Americano:
+                    size = new Vector3(1.15f, 1.25f, 1.15f);
+                    liquid = new Color(0.10f, 0.06f, 0.03f);
+                    break;
+                case OrderType.Cappuccino:
+                    size = new Vector3(1.15f, 1.0f, 1.15f);
+                    liquid = new Color(0.55f, 0.36f, 0.20f);
+                    foamSize = 0.95f;
+                    break;
+                case OrderType.Latte:
+                    size = new Vector3(0.95f, 1.5f, 0.95f);
+                    liquid = new Color(0.82f, 0.64f, 0.44f);
+                    foamSize = 0.45f;
+                    break;
+            }
+            if (!filled) size = Vector3.one;
+
+            if (cupRenderer != null)
+            {
+                cupRenderer.transform.localScale = Vector3.Scale(_cupScale, size);
+                SetColor(cupRenderer, cupTint);
+            }
+
+            // liquid is a flat disc: keep it at the same relative height inside the resized cup
+            float baseY = cupRenderer != null ? cupRenderer.transform.localPosition.y : 0f;
+            if (liquidRenderer != null)
+            {
+                var lt = liquidRenderer.transform;
+                lt.localScale = new Vector3(_liquidScale.x * size.x, _liquidScale.y, _liquidScale.z * size.z);
+                lt.localPosition = new Vector3(_liquidPos.x, baseY + (_liquidPos.y - baseY) * size.y, _liquidPos.z);
+                SetColor(liquidRenderer, liquid);
+            }
+
+            if (foamRenderer != null)
+            {
+                bool showFoam = filled && foamSize > 0f;
+                foamRenderer.gameObject.SetActive(showFoam);
+                if (showFoam)
+                {
+                    var ft = foamRenderer.transform;
+                    ft.localScale = new Vector3(_liquidScale.x * size.x * foamSize, _liquidScale.y, _liquidScale.z * size.z * foamSize);
+                    ft.localPosition = new Vector3(_foamPos.x, baseY + (_foamPos.y - baseY) * size.y, _foamPos.z);
+                    SetColor(foamRenderer, new Color(0.97f, 0.95f, 0.90f));
+                }
+            }
+        }
+
+        void SetColor(Renderer r, Color c)
+        {
+            r.GetPropertyBlock(_mpb);
+            _mpb.SetColor(BaseColor, c);
+            r.SetPropertyBlock(_mpb);
         }
 
         void OnDestroy()
         {
-            if (_wasHeldByUs && UIEvents.CurrentHeldName == drinkType.DisplayName())
-                UIEvents.ClearHeldItem();
+            if (_inHand && UIEvents.CurrentHeldName == Label) UIEvents.ClearHeldItem();
+        }
+
+        // ---- helpers for whoever needs the player's cups ----
+
+        /// <summary>Filled cups the player carries: the one in hand first, then those on the tray.</summary>
+        public static List<CupOrderBridge> CarriedFilled()
+        {
+            var result = new List<CupOrderBridge>();
+            var player = Object.FindAnyObjectByType<PlayerMovement>();
+            if (player == null) return result;
+            var all = player.GetComponentsInChildren<CupOrderBridge>();
+            foreach (var c in all) if (c.HasDrink && c.ComputeInHand()) result.Add(c);
+            foreach (var c in all) if (c.HasDrink && !c.ComputeInHand()) result.Add(c);
+            return result;
+        }
+
+        public static CupOrderBridge InPlayerHand()
+        {
+            var player = Object.FindAnyObjectByType<PlayerMovement>();
+            if (player == null) return null;
+            foreach (var c in player.GetComponentsInChildren<CupOrderBridge>())
+                if (c.ComputeInHand()) return c;
+            return null;
+        }
+
+        /// <summary>Removes a cup the player served; frees the arm if it was in hand.</summary>
+        public void Consume()
+        {
+            if (ComputeInHand())
+            {
+                var arm = GetComponentInParent<ArmOverride>();
+                if (arm != null) arm.isHoldingRight = false;
+            }
+            Destroy(gameObject);
         }
     }
 }

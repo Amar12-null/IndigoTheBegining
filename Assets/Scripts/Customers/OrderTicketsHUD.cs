@@ -116,19 +116,22 @@ namespace Indigo.Customers
                 le.preferredHeight = 36;
                 le.minHeight = 36;
 
-                var dot = UIFactory.Panel("Dot", row.transform, t.State == OrderRegistry.TicketState.Taken ? new Color(0.40f, 0.85f, 0.55f) : UITheme.Accent, 6);
+                var dot = UIFactory.Panel("Dot", row.transform, t.Order.Color(), 10);
                 var dRt = (RectTransform)dot.transform;
                 dRt.anchorMin = new Vector2(0, 0.5f);
                 dRt.anchorMax = new Vector2(0, 0.5f);
                 dRt.pivot     = new Vector2(0, 0.5f);
-                dRt.sizeDelta = new Vector2(10, 10);
-                dRt.anchoredPosition = new Vector2(10, 0);
+                dRt.sizeDelta = new Vector2(22, 22);
+                dRt.anchoredPosition = new Vector2(6, 0);
+                var code = UIFactory.Label("Code", dot.transform, t.Order.ShortCode(), UITheme.FontSmall, Color.white, TextAnchor.MiddleCenter);
+                code.fontStyle = FontStyle.Bold;
+                UIFactory.StretchToParent(code.rectTransform);
 
                 var label = UIFactory.Label("Name", row.transform, t.Order.DisplayName(), UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
                 var lRt = label.rectTransform;
                 lRt.anchorMin = Vector2.zero;
                 lRt.anchorMax = Vector2.one;
-                lRt.offsetMin = new Vector2(28, 0);
+                lRt.offsetMin = new Vector2(36, 0);
                 lRt.offsetMax = new Vector2(-60, 0);
 
                 var status = UIFactory.Label("Status", row.transform, t.State == OrderRegistry.TicketState.Taken ? "TAKEN" : "NEW", UITheme.FontSmall, t.State == OrderRegistry.TicketState.Taken ? new Color(0.40f, 0.85f, 0.55f) : UITheme.Accent, TextAnchor.MiddleRight);

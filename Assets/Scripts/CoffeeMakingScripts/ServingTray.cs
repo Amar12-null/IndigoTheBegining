@@ -16,6 +16,22 @@ public class ServingTray : MonoBehaviour
         originalScale = transform.localScale;
     }
 
+    /// <summary>Text for the interaction prompt; mirrors the priorities in InteractWithTray.</summary>
+    public string PromptText()
+    {
+        CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
+        PortafilterPickup heldPortafilter = playerHand.GetComponentInChildren<PortafilterPickup>();
+
+        if (heldCup != null && heldCup.isFilled)
+        {
+            foreach (Transform slot in traySlots) if (slot.childCount == 0) return "Put cup on tray";
+            return null;
+        }
+        if (isPickedUp) return "Put tray down";
+        if (heldPortafilter == null && (heldCup == null || !heldCup.isFilled)) return "Pick up tray";
+        return null;
+    }
+
     // Ovu metodu sada poziva nova TrayStation skripta kada igrač pritisne 'E'
     public void InteractWithTray()
     {

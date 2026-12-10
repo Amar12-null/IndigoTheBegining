@@ -10,7 +10,7 @@ namespace Indigo.Customers
         public string currencyPrefix = "$";
 
         [Tooltip("Da li resetovati balance na 0 kad scena startuje.")]
-        public bool resetOnStart = true;
+        public bool resetOnStart = false; // DayManager resets/loads the session
 
         private RectTransform _panel;
         private Text _amountLabel;

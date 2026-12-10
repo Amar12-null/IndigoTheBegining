@@ -24,14 +24,16 @@ namespace Indigo.Customers
         public void RefreshTables()
         {
             _tables.Clear();
-            _tables.AddRange(FindObjectsByType<Table>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+            _tables.AddRange(FindObjectsByType<Table>(FindObjectsInactive.Exclude));
         }
 
         public Table FindFreeTable()
         {
-            for (int i = 0; i < _tables.Count; i++)
+            // random free seat, so guests spread over the room instead of always filling the same chair
+            int start = Random.Range(0, Mathf.Max(1, _tables.Count));
+            for (int n = 0; n < _tables.Count; n++)
             {
-                var t = _tables[i];
+                var t = _tables[(start + n) % _tables.Count];
                 if (t != null && !t.IsOccupied) return t;
             }
             return null;

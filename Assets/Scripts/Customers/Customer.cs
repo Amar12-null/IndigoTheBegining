@@ -25,12 +25,24 @@ namespace Indigo.Customers
         [Tooltip("Drag-dropuj 9 stickman prefabova ovdje. Customer će nasumično odabrati jedan kao vizual. Ako je prazno, koristi se postojeći child model.")]
         public GameObject[] visualVariants;
 
+        [Tooltip("Controller sa Speed (float) i Sit (bool) parametrima; zamjenjuje controller na izabranom vizualu.")]
+        public RuntimeAnimatorController animatorController;
+
+        [Tooltip("Lokalna pozicija/skala vizuala unutar Customer objekta.")]
+        public Vector3 visualOffset = Vector3.zero;
+        public float visualScale = 1f;
+
+        [Tooltip("Nasumične boje odjeće (tint) da se gosti razlikuju na prvi pogled.")]
+        public Color[] tints;
+
         [Header("Movement")]
         public float arrivalDistance = 0.4f;
 
         [Header("Behaviour")]
         public float drinkingDuration = 6f;
         public float leaveAfterNoTableDelay = 3f;
+        [Tooltip("Ako ne stigne do stola/izlaza za ovoliko sekundi, teleportuje se (zaštita od zaglavljivanja).")]
+        public float stuckTimeout = 25f;
 
         [Header("Patience (seconds)")]
         [Tooltip("Koliko sekundi NPC čeka da igrač uzme narudžbu prije nego što ode ljut.")]
@@ -66,17 +78,30 @@ namespace Indigo.Customers
         public void Init(Transform exitPoint)
         {
             _exitPoint = exitPoint;
-            if (possibleOrders == null || possibleOrders.Length == 0)
-                Order = OrderType.Espresso;
-            else
-                Order = possibleOrders[Random.Range(0, possibleOrders.Length)];
+            var menu = new System.Collections.Generic.List<OrderType>();
+            if (possibleOrders != null)
+                foreach (var o in possibleOrders) if (Indigo.Shop.Upgrades.IsOnMenu(o)) menu.Add(o);
+            Order = menu.Count > 0 ? menu[Random.Range(0, menu.Count)] : OrderType.Espresso;
         }
+
+        private bool _hasSpeed, _hasSit;
+        private float _moveTimer;
 
         void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
             SpawnRandomVisual();
             if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                if (animatorController != null) animator.runtimeAnimatorController = animatorController;
+                animator.applyRootMotion = false; // NavMeshAgent moves us, not the clips
+                foreach (var p in animator.parameters)
+                {
+                    if (p.name == "Speed") _hasSpeed = true;
+                    if (p.name == "Sit") _hasSit = true;
+                }
+            }
         }
 
         void SpawnRandomVisual()
@@ -85,8 +110,22 @@ namespace Indigo.Customers
             var prefab = visualVariants[Random.Range(0, visualVariants.Length)];
             if (prefab == null) return;
             var visual = Instantiate(prefab, transform);
-            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localPosition = visualOffset;
             visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one * visualScale;
+
+            if (tints != null && tints.Length > 0)
+            {
+                var tint = tints[Random.Range(0, tints.Length)];
+                var mpb = new MaterialPropertyBlock();
+                foreach (var r in visual.GetComponentsInChildren<Renderer>())
+                {
+                    r.GetPropertyBlock(mpb);
+                    mpb.SetColor("_BaseColor", tint);
+                    mpb.SetColor("_Color", tint);
+                    r.SetPropertyBlock(mpb);
+                }
+            }
         }
 
         void Start()
@@ -137,13 +176,15 @@ namespace Indigo.Customers
 
             CurrentTable = table;
             _agent.SetDestination(table.SeatPosition);
+            _moveTimer = 0f;
             CurrentState = State.Seeking;
         }
 
         void TickSeeking()
         {
             if (CurrentTable == null) { GoLeave(angry: false); return; }
-            if (!_agent.pathPending && _agent.remainingDistance <= arrivalDistance)
+            _moveTimer += Time.deltaTime;
+            if (_moveTimer > stuckTimeout || (!_agent.pathPending && _agent.remainingDistance <= arrivalDistance))
             {
                 SitDown();
             }
@@ -151,10 +192,11 @@ namespace Indigo.Customers
 
         void SitDown()
         {
+            // Seat is inside the chair (off the NavMesh): hand control from the agent to us while seated.
             _agent.ResetPath();
-            _agent.isStopped = true;
-            transform.position = CurrentTable.SeatPosition;
-            transform.rotation = CurrentTable.SeatRotation;
+            _agent.enabled = false;
+            transform.SetPositionAndRotation(CurrentTable.SeatPosition, CurrentTable.SeatRotation);
+            if (_hasSit) animator.SetBool("Sit", true);
             CurrentState = State.Sitting;
             _stateTimer = 0.6f;
         }
@@ -165,9 +207,15 @@ namespace Indigo.Customers
             if (_stateTimer <= 0f)
             {
                 ShowOrderBubble();
-                StartPatience(maxOrderWait + Indigo.Shop.Upgrades.PatienceBonusSeconds());
+                StartPatience(maxOrderWait * DayPatience() + Indigo.Shop.Upgrades.PatienceBonusSeconds());
                 CurrentState = State.WaitingForOrderTaken;
             }
+        }
+
+        static float DayPatience()
+        {
+            var dm = Indigo.Game.DayManager.Instance;
+            return dm != null ? dm.PatienceMultiplier : 1f;
         }
 
         void StartPatience(float duration)
@@ -204,7 +252,9 @@ namespace Indigo.Customers
         void TickLeaving()
         {
             if (_exitPoint == null) { Finish(); return; }
-            if (!_agent.pathPending && _agent.remainingDistance <= arrivalDistance) Finish();
+            _moveTimer += Time.deltaTime;
+            if (_moveTimer > stuckTimeout) { Finish(); return; }
+            if (_agent.enabled && !_agent.pathPending && _agent.remainingDistance <= arrivalDistance) Finish();
         }
 
         void ShowOrderBubble()
@@ -228,7 +278,7 @@ namespace Indigo.Customers
             if (CurrentState != State.WaitingForOrderTaken) return false;
             OrderTaken = true;
             CurrentState = State.WaitingForDrink;
-            StartPatience(maxDeliveryWait + Indigo.Shop.Upgrades.PatienceBonusSeconds());
+            StartPatience(maxDeliveryWait * DayPatience() + Indigo.Shop.Upgrades.PatienceBonusSeconds());
             if (_bubble != null) _bubble.MarkOrderTaken();
             OrderRegistry.SetState(this, OrderRegistry.TicketState.Taken);
             return true;
@@ -251,6 +301,14 @@ namespace Indigo.Customers
             return true;
         }
 
+        /// <summary>Closing time: leave without counting as a lost (angry) guest.</summary>
+        public void LeaveCalmly()
+        {
+            if (CurrentState == State.Leaving || CurrentState == State.Done) return;
+            OrderRegistry.Remove(this);
+            GoLeave(angry: false);
+        }
+
         public bool CanTakeOrder() => CurrentState == State.WaitingForOrderTaken;
         public bool CanDeliver()   => CurrentState == State.WaitingForDrink;
 
@@ -264,6 +322,15 @@ namespace Indigo.Customers
                 CurrentTable = null;
             }
             CurrentState = State.Leaving;
+            _moveTimer = 0f;
+            if (_hasSit) animator.SetBool("Sit", false);
+            if (!_agent.enabled)
+            {
+                if (NavMesh.SamplePosition(transform.position, out var hit, 3f, NavMesh.AllAreas))
+                    transform.position = hit.position;
+                _agent.enabled = true;
+            }
+            if (!_agent.isOnNavMesh) { Finish(); return; }
             _agent.isStopped = false;
             if (_exitPoint != null) _agent.SetDestination(_exitPoint.position);
         }
@@ -282,8 +349,8 @@ namespace Indigo.Customers
 
         void UpdateAnimator()
         {
-            if (animator == null) return;
-            float speed = _agent.velocity.magnitude;
+            if (animator == null || !_hasSpeed) return;
+            float speed = _agent.enabled ? _agent.velocity.magnitude : 0f;
             animator.SetFloat("Speed", speed);
         }
 

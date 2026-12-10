@@ -59,7 +59,7 @@ namespace Indigo.Shop
             pRt.anchorMin = new Vector2(0.5f, 0.5f);
             pRt.anchorMax = new Vector2(0.5f, 0.5f);
             pRt.pivot     = new Vector2(0.5f, 0.5f);
-            pRt.sizeDelta = new Vector2(620, 520);
+            pRt.sizeDelta = new Vector2(960, 560);
             UIFactory.AddDropShadow(pRt, new Vector2(0, -6), 0.45f, 20, 14f);
 
             var caption = UIFactory.Label("Caption", panel.transform, "SHOP", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperCenter);
@@ -88,13 +88,12 @@ namespace Indigo.Shop
             _list.offsetMin = new Vector2(24, 80);
             _list.offsetMax = new Vector2(-24, -90);
 
-            var layout = listGo.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 10;
-            layout.childAlignment = TextAnchor.UpperLeft;
-            layout.childControlWidth = true;
-            layout.childControlHeight = false;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
+            var layout = listGo.AddComponent<GridLayoutGroup>();
+            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            layout.constraintCount = 2;
+            layout.cellSize = new Vector2(450, 80);
+            layout.spacing = new Vector2(12, 10);
+            layout.childAlignment = TextAnchor.UpperCenter;
 
             var close = UIFactory.TextButton("Close", panel.transform, "Close (B)", new Vector2(220, 48));
             var clRt = (RectTransform)close.transform;
@@ -130,7 +129,7 @@ namespace Indigo.Shop
             nRt.anchorMax = new Vector2(1, 1);
             nRt.pivot     = new Vector2(0, 1);
             nRt.anchoredPosition = new Vector2(18, -10);
-            nRt.sizeDelta = new Vector2(-200, 22);
+            nRt.sizeDelta = new Vector2(-150, 22);
 
             var desc = UIFactory.Label("Desc", row.transform, def.Description, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.UpperLeft);
             var dRt = desc.rectTransform;
@@ -138,7 +137,7 @@ namespace Indigo.Shop
             dRt.anchorMax = new Vector2(1, 1);
             dRt.pivot     = new Vector2(0, 1);
             dRt.anchoredPosition = new Vector2(18, -36);
-            dRt.sizeDelta = new Vector2(-200, 32);
+            dRt.sizeDelta = new Vector2(-150, 32);
 
             var requires = UIFactory.Label("Req", row.transform, "Req Lv " + def.LevelRequired, UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerLeft);
             var rqRt = requires.rectTransform;
@@ -148,7 +147,7 @@ namespace Indigo.Shop
             rqRt.anchoredPosition = new Vector2(18, 8);
             rqRt.sizeDelta = new Vector2(200, 18);
 
-            var btn = UIFactory.TextButton("Buy", row.transform, "$" + def.Price, new Vector2(160, 48));
+            var btn = UIFactory.TextButton("Buy", row.transform, "$" + def.Price, new Vector2(120, 48));
             var btRt = (RectTransform)btn.transform;
             btRt.anchorMin = new Vector2(1, 0.5f);
             btRt.anchorMax = new Vector2(1, 0.5f);

@@ -39,6 +39,15 @@ namespace Indigo.Customers
             return true;
         }
 
+        public static void Restore(int balance, int totalEarned, int served, int lost)
+        {
+            Balance = Mathf.Max(0, balance);
+            TotalEarned = Mathf.Max(0, totalEarned);
+            CustomersServed = Mathf.Max(0, served);
+            CustomersLost = Mathf.Max(0, lost);
+            OnBalanceChanged?.Invoke(Balance);
+        }
+
         public static void ResetSession()
         {
             Balance = 0;

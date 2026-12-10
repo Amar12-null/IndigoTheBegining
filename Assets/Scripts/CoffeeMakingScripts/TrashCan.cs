@@ -1,40 +1,53 @@
 using UnityEngine;
+using Indigo.Interaction;
 
-public class TrashCan : MonoBehaviour
+public class TrashCan : MonoBehaviour, IInteractable
 {
     public Transform playerHand; // Referenca na ruku igrača da provjerimo šta drži
 
     private bool playerNear = false;
 
+    public string PromptKey => "E";
+
+    public string PromptText
+    {
+        get
+        {
+            if (playerHand.GetComponentInChildren<CupPickup>() != null) return "Throw cup away";
+            var pf = playerHand.GetComponentInChildren<PortafilterPickup>();
+            if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee) return "Empty portafilter";
+            return null;
+        }
+    }
+
     void Update()
     {
-        // Ako si blizu i pritisneš E
-        if (playerNear && Input.GetKeyDown(KeyCode.E))
-        {
-            // Tražimo da li igrač trenutno ima šoljicu u ruci
-            CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
+        if (!playerNear || !Input.GetKeyDown(KeyCode.E) || !InteractionFocus.Is(this)) return;
 
-            // Ako ima šoljicu (bilo punu ili praznu), bacamo je!
-            if (heldCup != null)
-            {
-                Destroy(heldCup.gameObject); // Unity funkcija koja briše objekat iz igre
-                playerHand.GetComponentInParent<ArmOverride>().isHoldingRight = false; 
-                Debug.Log("Šolja je bačena u smeće!");
-            }
-            else
-            {
-                Debug.Log("Nemaš šolju u ruci za baciti!");
-            }
+        CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
+        if (heldCup != null)
+        {
+            Destroy(heldCup.gameObject);
+            var arm = playerHand.GetComponentInParent<ArmOverride>();
+            if (arm != null) arm.isHoldingRight = false;
+            return;
         }
+
+        var pf = playerHand.GetComponentInChildren<PortafilterPickup>();
+        if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee) pf.EmptyCoffee();
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player")) playerNear = true;
+        if (!other.CompareTag("Player")) return;
+        playerNear = true;
+        InteractionFocus.Enter(this);
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Player")) playerNear = false;
+        if (!other.CompareTag("Player")) return;
+        playerNear = false;
+        InteractionFocus.Exit(this);
     }
 }

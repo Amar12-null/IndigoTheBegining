@@ -1129,7 +1129,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 793f564a7aadf7e4ba0979a35890132f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  PlayScene: SampleScene
+  PlayScene: KaficDesign
   GameTitle: INDIGO
   Subtitle: The Beginning
 --- !u!1 &46536040564461799

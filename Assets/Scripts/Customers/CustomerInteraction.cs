@@ -1,20 +1,30 @@
 using UnityEngine;
-using Indigo.UI;
+using Indigo.Integration;
+using Indigo.Interaction;
 
 namespace Indigo.Customers
 {
     [RequireComponent(typeof(Customer))]
-    public class CustomerInteraction : MonoBehaviour
+    public class CustomerInteraction : MonoBehaviour, IInteractable
     {
-        [Tooltip("Ako je true, igrač mora držati tačan item (npr. 'Espresso') da bi dostavio. Ako je false, dostava ide samim E pritiskom radi testiranja.")]
-        public bool requireHeldDrink = true;
-
         [Tooltip("KeyCode za interakciju (preuzimanje narudžbe / dostava).")]
         public KeyCode interactKey = KeyCode.E;
 
         private Customer _customer;
         private bool _playerNear;
-        private bool _promptShown;
+
+        public string PromptKey => interactKey.ToString();
+
+        public string PromptText
+        {
+            get
+            {
+                if (_customer.CanTakeOrder()) return "Take order";
+                if (_customer.CanDeliver() && CupOrderBridge.CarriedFilled().Count > 0)
+                    return "Serve " + _customer.Order.DisplayName();
+                return null;
+            }
+        }
 
         void Awake()
         {
@@ -23,109 +33,45 @@ namespace Indigo.Customers
 
         void Update()
         {
-            if (!_playerNear) return;
+            if (!_playerNear || !Input.GetKeyDown(interactKey) || !InteractionFocus.Is(this)) return;
 
-            if (_customer.CanTakeOrder())
-            {
-                ShowPrompt("E", "Take order");
-                if (Input.GetKeyDown(interactKey))
-                {
-                    _customer.TryTakeOrder();
-                    RefreshPrompt();
-                }
-            }
-            else if (_customer.CanDeliver())
-            {
-                if (requireHeldDrink)
-                {
-                    var held = UIEvents.CurrentHeldName;
-                    if (!string.IsNullOrEmpty(held))
-                    {
-                        ShowPrompt("E", "Deliver " + _customer.Order.DisplayName());
-                        if (Input.GetKeyDown(interactKey))
-                            TryDeliverHeld(held);
-                    }
-                    else
-                    {
-                        ShowPrompt("", "Bring " + _customer.Order.DisplayName());
-                    }
-                }
-                else
-                {
-                    ShowPrompt("E", "Deliver " + _customer.Order.DisplayName());
-                    if (Input.GetKeyDown(interactKey))
-                        _customer.TryDeliver(_customer.Order);
-                }
-            }
-            else
-            {
-                ClearPromptIfMine();
-            }
+            if (_customer.CanTakeOrder()) _customer.TryTakeOrder();
+            else if (_customer.CanDeliver()) TryServe();
         }
 
-        void TryDeliverHeld(string heldName)
+        /// <summary>Serves the matching cup from hand or tray; says so when the player brought the wrong drink.</summary>
+        void TryServe()
         {
-            if (!TryParseOrder(heldName, out var t)) return;
-            if (_customer.TryDeliver(t))
-            {
-                DestroyHeldCup();
-                UIEvents.ClearHeldItem();
-            }
-        }
+            var cups = CupOrderBridge.CarriedFilled();
+            if (cups.Count == 0) return;
 
-        void DestroyHeldCup()
-        {
-            var player = GameObject.FindGameObjectWithTag("Player");
-            if (player == null) return;
-            var bridges = player.GetComponentsInChildren<Indigo.Integration.CupOrderBridge>(true);
-            for (int i = 0; i < bridges.Length; i++)
+            foreach (var cup in cups)
             {
-                if (bridges[i] != null) Destroy(bridges[i].gameObject);
+                if (cup.drinkType != _customer.Order) continue;
+                if (_customer.TryDeliver(cup.drinkType)) cup.Consume();
+                return;
             }
-        }
 
-        static bool TryParseOrder(string heldName, out OrderType t)
-        {
-            t = default;
-            if (string.IsNullOrEmpty(heldName)) return false;
-            return System.Enum.TryParse(heldName, true, out t);
+            MoneyPopup.Spawn(transform.position + Vector3.up * 2.4f,
+                "Wrong drink! Wants " + _customer.Order.DisplayName(), new Color(1f, 0.45f, 0.40f));
+            if (Indigo.Audio.SoundManager.Instance != null)
+                Indigo.Audio.SoundManager.Instance.Play(Indigo.Audio.SfxId.CustomerAngry);
         }
 
         void OnTriggerEnter(Collider other)
         {
             if (!other.CompareTag("Player")) return;
             _playerNear = true;
-            RefreshPrompt();
+            InteractionFocus.Enter(this);
         }
 
         void OnTriggerExit(Collider other)
         {
             if (!other.CompareTag("Player")) return;
             _playerNear = false;
-            ClearPromptIfMine();
+            InteractionFocus.Exit(this);
         }
 
-        void RefreshPrompt() { _promptShown = false; }
-
-        void ShowPrompt(string key, string text)
-        {
-            if (_promptShown && UIEvents.CurrentPromptText == text) return;
-            UIEvents.SetPrompt(key, text);
-            _promptShown = true;
-        }
-
-        void ClearPromptIfMine()
-        {
-            if (_promptShown)
-            {
-                UIEvents.ClearPrompt();
-                _promptShown = false;
-            }
-        }
-
-        void OnDisable()
-        {
-            ClearPromptIfMine();
-        }
+        void OnDisable() => InteractionFocus.Exit(this);
     }
 }

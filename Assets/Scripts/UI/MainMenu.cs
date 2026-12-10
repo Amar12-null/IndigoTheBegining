@@ -7,7 +7,7 @@ namespace Indigo.UI
     [DisallowMultipleComponent]
     public class MainMenu : MonoBehaviour
     {
-        public string PlayScene = "SampleScene";
+        public string PlayScene = "KaficDesign";
         public string GameTitle = "INDIGO";
         public string Subtitle  = "The Beginning";
 
@@ -98,7 +98,7 @@ namespace Indigo.UI
             bRt.anchorMin = new Vector2(0, 0.5f);
             bRt.anchorMax = new Vector2(0, 0.5f);
             bRt.pivot     = new Vector2(0, 0.5f);
-            bRt.sizeDelta = new Vector2(260, 240);
+            bRt.sizeDelta = new Vector2(260, 300);
             bRt.anchoredPosition = new Vector2(200, -80);
 
             var layout = buttons.AddComponent<VerticalLayoutGroup>();
@@ -110,7 +110,12 @@ namespace Indigo.UI
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
 
-            AddMenuButton(buttons.transform, "Play",     OnPlay);
+            if (Indigo.Game.SaveGame.HasSave)
+            {
+                AddMenuButton(buttons.transform, "Continue", OnPlay);
+                AddMenuButton(buttons.transform, "New Game", OnNewGame);
+            }
+            else AddMenuButton(buttons.transform, "Play", OnPlay);
             AddMenuButton(buttons.transform, "Settings", OnSettings);
             AddMenuButton(buttons.transform, "Quit",     OnQuit);
 
@@ -152,6 +157,12 @@ namespace Indigo.UI
                 SceneManager.LoadScene(PlayScene);
             else
                 Debug.LogWarning($"MainMenu: scene '{PlayScene}' is not in Build Settings.");
+        }
+
+        void OnNewGame()
+        {
+            Indigo.Game.SaveGame.Delete();
+            OnPlay();
         }
 
         void OnSettings() { _settings?.Open(); }
