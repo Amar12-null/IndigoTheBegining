@@ -32,7 +32,6 @@ namespace Indigo.Shop
             new UpgradeDef { Id = UpgradeId.ComfyChairs,      Name = "Comfy Chairs",       Description = "New guests wait 10 s longer", Price = 50,  LevelRequired = 2 },
             new UpgradeDef { Id = UpgradeId.ReputationSign,   Name = "Reputation Sign",    Description = "Guests stay happy longer", Price = 75,  LevelRequired = 3 },
             new UpgradeDef { Id = UpgradeId.MarketingPosters, Name = "Marketing Posters",  Description = "One more guest at a time", Price = 120, LevelRequired = 5 },
-            new UpgradeDef { Id = UpgradeId.MenuCappuccino,   Name = "Menu: Cappuccino",   Description = "Adds Cappuccino to the menu ($5)", Price = 20,  LevelRequired = 2 },
             new UpgradeDef { Id = UpgradeId.MenuLatte,        Name = "Menu: Latte",        Description = "Adds Latte to the menu ($6)", Price = 45,  LevelRequired = 3 },
             new UpgradeDef { Id = UpgradeId.ElectricGrinder,  Name = "Electric Grinder",   Description = "Grinding is 40% faster", Price = 40,  LevelRequired = 2 },
             new UpgradeDef { Id = UpgradeId.ProMachine,       Name = "Pro Espresso Machine", Description = "Brewing is 40% faster", Price = 90,  LevelRequired = 4 },
@@ -88,12 +87,12 @@ namespace Indigo.Shop
             return IsOwned(UpgradeId.MarketingPosters) ? 1 : 0;
         }
 
-        /// <summary>Espresso and Americano are always on the menu; the milk drinks are bought.</summary>
+        /// <summary>Espresso, Americano and Cappuccino are on the menu from day one; Latte is bought.
+        /// UpgradeId.MenuCappuccino stays in the enum so older saves still load.</summary>
         public static bool IsOnMenu(Indigo.Customers.OrderType t)
         {
             switch (t)
             {
-                case Indigo.Customers.OrderType.Cappuccino: return IsOwned(UpgradeId.MenuCappuccino);
                 case Indigo.Customers.OrderType.Latte:      return IsOwned(UpgradeId.MenuLatte);
                 default: return true;
             }

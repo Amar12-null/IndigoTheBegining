@@ -30,7 +30,7 @@ public class CupPickup : MonoBehaviour
         transform.SetParent(handPoint);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
-        
+        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Pickup);
     }
 
     public void PutOnMachine(Transform machineSlot)
@@ -41,7 +41,7 @@ public class CupPickup : MonoBehaviour
         transform.SetParent(machineSlot);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
-       
+        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Place);
     }
 
     public void FillCoffee()
@@ -58,8 +58,9 @@ public class CupPickup : MonoBehaviour
         transform.SetParent(traySlot);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
-    
-        if (saucer != null) 
+        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Place);
+
+        if (saucer != null)
         {
             saucer.SetActive(true);
         }

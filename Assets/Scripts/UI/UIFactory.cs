@@ -169,6 +169,7 @@ namespace Indigo.UI
 
             btn.onClick.AddListener(() =>
             {
+                Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.ButtonClick);
                 if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == go)
                     EventSystem.current.SetSelectedGameObject(null);
             });

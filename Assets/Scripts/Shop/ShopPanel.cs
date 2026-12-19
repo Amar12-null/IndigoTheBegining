@@ -111,6 +111,17 @@ namespace Indigo.Shop
             _rows.Clear();
 
             foreach (var def in Upgrades.Catalog) _rows.Add(BuildRow(def));
+
+            // Odd count: centre the last item in its row instead of leaving a hole on the right
+            if (_rows.Count % 2 == 1)
+            {
+                var grid = _list.GetComponent<GridLayoutGroup>();
+                var last = _rows[_rows.Count - 1];
+                last.AddComponent<LayoutElement>().ignoreLayout = true;
+                int row = _rows.Count / 2;
+                UIFactory.Place((RectTransform)last.transform, 0.5f, 1f,
+                    new Vector2(0, -row * (grid.cellSize.y + grid.spacing.y)), grid.cellSize);
+            }
         }
 
         GameObject BuildRow(UpgradeDef def)

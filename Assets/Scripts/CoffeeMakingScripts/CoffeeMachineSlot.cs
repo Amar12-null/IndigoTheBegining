@@ -60,6 +60,7 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
                 portafilter.isOnMachine = true;
                 portafilter.isPickedUp = false;
                 if (arm != null) arm.isHoldingRight = false;
+                PlaySfx(Indigo.Audio.SfxId.Place);
             }
             // Slučaj B: Držiš PRAZNU ŠOLJICU -> Stavi je na aparat (puna šolja ostaje u ruci)
             else if (heldCup != null && !heldCup.isFilled)
@@ -85,6 +86,7 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
                     readyCup.isPickedUp = true;
                     readyCup.isOnMachine = false;
                     if (arm != null) arm.isHoldingRight = true;
+                    PlaySfx(Indigo.Audio.SfxId.Pickup);
                 }
                 // Prioritet 2: Ako nema kafe za uzeti, skini portafilter
                 else if (portafilter != null)
@@ -96,6 +98,7 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
                     portafilter.isPickedUp = true;
                     if (arm != null) arm.isHoldingRight = true;
                     portafilter = null;
+                    PlaySfx(Indigo.Audio.SfxId.Pickup);
                 }
             }
         }
@@ -129,10 +132,7 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
             && HasUnfilledCup();
     }
 
-    static void PlaySfx(Indigo.Audio.SfxId id)
-    {
-        if (Indigo.Audio.SoundManager.Instance != null) Indigo.Audio.SoundManager.Instance.Play(id);
-    }
+    static void PlaySfx(Indigo.Audio.SfxId id) => Indigo.Audio.SoundManager.Sfx(id);
 
     private Transform GetEmptyCupSlot()
     {

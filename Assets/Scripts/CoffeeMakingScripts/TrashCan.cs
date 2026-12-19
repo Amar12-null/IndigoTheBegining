@@ -34,7 +34,11 @@ public class TrashCan : MonoBehaviour, IInteractable
         }
 
         var pf = playerHand.GetComponentInChildren<PortafilterPickup>();
-        if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee) pf.EmptyCoffee();
+        if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee)
+        {
+            pf.EmptyCoffee();
+            Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Drop); // knock-out against the bin
+        }
     }
 
     private void OnTriggerEnter(Collider other)

@@ -39,6 +39,7 @@ public class CoffeeGrinder : MonoBehaviour, IInteractable
         var pf = HeldGrindable();
         if (pf != null && InteractionFocus.Is(this) && Input.GetKey(KeyCode.E)) // GetKey znači da DRŽIŠ tipku
         {
+            if (currentGrindTimer == 0f) Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Grind);
             currentGrindTimer += Time.deltaTime;
             if (currentGrindTimer >= GrindTime)
             {

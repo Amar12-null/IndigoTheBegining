@@ -20,6 +20,7 @@ namespace Indigo.Audio
         CustomerAngry,
         DoorOpen,
         ButtonClick,
+        Grind, // appended: inspector entries store the enum as an int
     }
 
     [System.Serializable]
@@ -56,9 +57,17 @@ namespace Indigo.Audio
         private int _nextSource;
         private AudioSource _musicSource;
 
+        bool _temporary; // created by Sfx() in a scene without its own SoundManager
+
         void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            if (Instance != null && Instance != this)
+            {
+                // The scene's own manager replaces a temporary one; a second real one removes only itself,
+                // never its GameObject (in the café that is GameSystems).
+                if (Instance._temporary) Destroy(Instance.gameObject);
+                else { Destroy(this); return; }
+            }
             Instance = this;
             BuildIndex();
             BuildPool();
@@ -106,6 +115,13 @@ namespace Indigo.Audio
             _musicSource.spatialBlend = 0f;
         }
 
+        /// <summary>Play from anywhere; scenes without a SoundManager (the main menu) get a temporary one.</summary>
+        public static void Sfx(SfxId id)
+        {
+            if (Instance == null) new GameObject("SoundManager").AddComponent<SoundManager>()._temporary = true;
+            Instance.Play(id);
+        }
+
         public void Play(SfxId id)
         {
             var clip = Resolve(id, out var entry);
@@ -127,15 +143,16 @@ namespace Indigo.Audio
             AudioSource.PlayClipAtPoint(clip, worldPos, (entry != null ? entry.volume : 0.5f) * sfxVolume * masterVolume);
         }
 
-        // ---- fallback: tiny synthesized blips so the game is never silent while real clips are missing ----
+        // ---- clip lookup: inspector entry, then Resources/Audio/<SfxId>, then a tiny synthesized blip ----
 
-        static readonly Dictionary<SfxId, AudioClip> _synth = new Dictionary<SfxId, AudioClip>();
+        static readonly Dictionary<SfxId, AudioClip> _fallback = new Dictionary<SfxId, AudioClip>();
 
         AudioClip Resolve(SfxId id, out SfxEntry entry)
         {
             entry = null;
             if (_byId != null && _byId.TryGetValue(id, out entry) && entry.clip != null) return entry.clip;
-            if (!_synth.TryGetValue(id, out var clip) || clip == null) _synth[id] = clip = Synth(id);
+            if (!_fallback.TryGetValue(id, out var clip) || clip == null)
+                _fallback[id] = clip = Resources.Load<AudioClip>("Audio/" + id) ?? Synth(id);
             return clip;
         }
 
@@ -154,6 +171,7 @@ namespace Indigo.Audio
                 case SfxId.BrewDone:        notes = new[] { 1568f };        noteLen = 0.35f; break;
                 case SfxId.BrewStart:
                 case SfxId.BrewLoop:        notes = new[] { 0f };           noteLen = 0.5f; noise = true; break;
+                case SfxId.Grind:           notes = new[] { 0f, 0f };       noteLen = 0.45f; noise = true; break;
                 case SfxId.Pickup:          notes = new[] { 700f };         noteLen = 0.05f; break;
                 case SfxId.Drop:            notes = new[] { 350f };         noteLen = 0.06f; break;
                 case SfxId.Place:           notes = new[] { 520f };         noteLen = 0.05f; break;

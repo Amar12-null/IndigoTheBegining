@@ -62,6 +62,7 @@ namespace Indigo.Customers
             var c = Instantiate(customerPrefab, spawnPoint.position, spawnPoint.rotation);
             c.Init(exitPoint);
             _active.Add(c);
+            Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.DoorOpen);
             return c;
         }
 
