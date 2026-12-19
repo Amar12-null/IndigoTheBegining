@@ -63,7 +63,7 @@ namespace Indigo.Shop
             UIFactory.StretchToParent((RectTransform)UIFactory.Panel("Scrim", _root, UITheme.Scrim).transform);
 
             const float w = 1000f, inset = 36f;
-            var card = UIFactory.Card("ShopPanel", _root, new Vector2(w, 640));
+            var card = UIFactory.Card("ShopPanel", _root, new Vector2(w, 696));
 
             var title = UIFactory.Label("Title", card, "Shop", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
             title.font = UITheme.UIFontBold;
@@ -92,7 +92,8 @@ namespace Indigo.Shop
             // More upgrades than fit: the grid scrolls inside a masked window
             var window = new GameObject("ScrollWindow", typeof(RectTransform), typeof(RectMask2D));
             window.transform.SetParent(card, false);
-            var windowRt = UIFactory.Place((RectTransform)window.transform, 0.5f, 1f, new Vector2(0, -104), new Vector2(w - 2 * inset, 420));
+            // 4.5 rows tall: the half-visible row tells the player the list scrolls
+            var windowRt = UIFactory.Place((RectTransform)window.transform, 0.5f, 1f, new Vector2(0, -104), new Vector2(w - 2 * inset, 474));
 
             var listGo = new GameObject("List", typeof(RectTransform));
             listGo.transform.SetParent(windowRt, false);

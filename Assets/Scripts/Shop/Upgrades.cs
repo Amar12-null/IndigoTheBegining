@@ -45,7 +45,7 @@ namespace Indigo.Shop
             new UpgradeDef { Id = UpgradeId.FastGrind,        Name = "Turbo Grinder",      Description = "Grinding is twice as fast", Price = 200, LevelRequired = 3 },
             new UpgradeDef { Id = UpgradeId.FastBrew,         Name = "Pro Espresso",       Description = "Brewing is twice as fast", Price = 250, LevelRequired = 3 },
             new UpgradeDef { Id = UpgradeId.Interior2,        Name = "Expand: Interior 2", Description = "Opens a new room with more tables", Price = 200, LevelRequired = 2, Category = "EXPANSION" },
-            new UpgradeDef { Id = UpgradeId.Interior3,        Name = "Expand: Interior 3", Description = "Opens another room with more tables", Price = 200, LevelRequired = 2, Category = "EXPANSION" },
+            new UpgradeDef { Id = UpgradeId.Interior3,        Name = "Expand: Interior 3", Description = "Another room with more tables", Price = 200, LevelRequired = 2, Category = "EXPANSION" },
             new UpgradeDef { Id = UpgradeId.Garden,           Name = "Open: Cozy Garden",  Description = "Opens the garden in front of the café", Price = 350, LevelRequired = 4, Category = "EXPANSION" },
             new UpgradeDef { Id = UpgradeId.Decorations,      Name = "Cafe Decorations",   Description = "Plants and paintings around the café", Price = 400, LevelRequired = 5, Category = "VISUAL" },
         };

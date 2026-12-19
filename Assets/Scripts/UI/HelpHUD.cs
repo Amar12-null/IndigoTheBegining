@@ -12,8 +12,9 @@ namespace Indigo.UI
         public Binding[] bindings =
         {
             new Binding { key = "E",   action = "Interact (hold at stations)" },
-            new Binding { key = "LMB", action = "Brew" },
-            new Binding { key = "B",   action = "Shop" },
+            new Binding { key = "LMB", action = "Grind / brew" },
+            new Binding { key = "B",   action = "Shop (at the register)" },
+            new Binding { key = "Enter", action = "Open café" },
             new Binding { key = "Esc", action = "Pause" },
         };
 

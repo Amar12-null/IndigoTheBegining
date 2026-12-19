@@ -116,8 +116,12 @@ namespace Indigo.Game
             if (_dayLabel    != null) _dayLabel.text    = "Day " + s.Day + " complete";
             if (_ratingLabel != null)
             {
+                // The badge carries the grade colour; the letter stays dark on it ("—" = no guests: neutral)
+                bool graded = !string.IsNullOrEmpty(s.Rating) && char.IsLetter(s.Rating[0]);
                 _ratingLabel.text = s.Rating;
-                _ratingLabel.color = RatingColor(s.Rating);
+                _ratingLabel.color = graded ? UITheme.OnAccent : UITheme.TextSecondary;
+                var badge = _ratingLabel.transform.parent.GetComponent<Image>();
+                if (badge != null) badge.color = graded ? RatingColor(s.Rating) : UITheme.PanelLight;
             }
             if (_servedLabel != null) _servedLabel.text = s.CustomersServed.ToString();
             if (_lostLabel   != null) _lostLabel.text   = s.CustomersLost.ToString();

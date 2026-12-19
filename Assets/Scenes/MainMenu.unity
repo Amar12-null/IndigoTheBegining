@@ -600,6 +600,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   PlayScene: KaficDesign
   GameTitle: INDIGO
+  Subtitle: The Beginning
   BackgroundImage: {fileID: 21300000, guid: 4f7f212bdd571b64c9d4f1a51108928c, type: 3}
   MenuMusic: {fileID: 8300000, guid: d4a05f7a77b412e4ea78d0fb4d866cd7, type: 3}
 --- !u!1660057539 &9223372036854775807
