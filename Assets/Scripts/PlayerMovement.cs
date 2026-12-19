@@ -8,37 +8,30 @@ public class PlayerMovement : MonoBehaviour
     public Animator AllInOne;
     public Camera playerCamera;
     public Transform cameraPivot;
-
-    // NOVO: Referenca na našu kameru da znamo da li je First Person!
     public ThirdPersonCamera cameraScript;
 
     public float walkSpeed = 2f;
     public float runSpeed = 4f;
     public float jumpPower = 7f;
     public float gravity = 10f;
-
     public float defaultHeight = 3.9f;
-   
 
     private CharacterController characterController;
     private Vector3 moveDirection;
     private float verticalVelocity;
 
-    private bool canMove = true;
-
     void Start()
     {
         characterController = GetComponent<CharacterController>();
+        
+        // Na početku igre odmah zaključavamo miš
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        
-        
     }
 
     void Update()
     {
-        if (!canMove) return;
-        if (UIEvents.IsPaused) return;
+        if (UIEvents.IsPaused) return; 
 
         float horizontal = Input.GetAxis("Horizontal");
         float vertical = Input.GetAxis("Vertical");
@@ -58,42 +51,44 @@ public class PlayerMovement : MonoBehaviour
 
         bool isRunning = Input.GetKey(KeyCode.LeftShift);
         
-        float currentSpeed = isRunning ? runSpeed : walkSpeed;
+        // --- NOVO: PROVJERA ZA BRZINU TRČANJA ---
+        float actualRunSpeed = runSpeed;
+        // Ako je igrač kupio RunningShoes, dodaj mu 0.5 na brzinu trčanja!
+        if (Indigo.Shop.Upgrades.IsOwned(Indigo.Shop.UpgradeId.RunningShoes)) 
+        {
+            actualRunSpeed += 0.5f;
+        }
 
+        float currentSpeed = isRunning ? actualRunSpeed : walkSpeed;
         moveDirection = move * currentSpeed;
     
-        //  ROTACIJA MODELA ZAVISNO OD KAMERE 
         if (cameraScript != null && cameraScript.isFirstPerson)
         {
-            
             playerModel.forward = camForward;
         }
         else
         {
-            //model se vrti prema tome gdje ideš
             if (move.magnitude > 0.1f)
             {
                 playerModel.forward = move;
             }
         }
 
-       // Animacija
         float inputMagnitude = Mathf.Clamp01(new Vector2(horizontal, vertical).magnitude);
-        float animMultiplier = 0f; // 0 znači da animacija stoji (Idle)
+        float animMultiplier = 0f; 
 
-        if (inputMagnitude > 0.1f) // Ako se igrač kreće
+        if (inputMagnitude > 0.1f) 
         {
-           
              if (isRunning) 
-                animMultiplier = 3f; // Trčanje: animacija se ubrzava za 50%
+                animMultiplier = 3f; 
             else 
-                animMultiplier = 1.3f; // Hodanje: normalna brzina animacije
+                animMultiplier = 1.3f; 
         }
 
         AllInOne.SetFloat("Speed", animMultiplier);
         AllInOne.SetFloat("Vertical", vertical);
 
-        characterController.height =  defaultHeight;
+        characterController.height = defaultHeight;
 
         if (characterController.isGrounded)
         {

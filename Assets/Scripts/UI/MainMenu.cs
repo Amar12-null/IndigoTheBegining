@@ -12,6 +12,14 @@ namespace Indigo.UI
         public string GameTitle = "INDIGO";
         public string Subtitle  = "The Beginning";
 
+        [Header("Izgled Menija")]
+        [Tooltip("Key art preko cijelog ekrana (logo je u slici). Prazno = topli gradijent sa naslovom.")]
+        public Sprite BackgroundImage;
+
+        [Header("Muzika")]
+        public AudioClip MenuMusic;
+        private AudioSource _musicSource;
+
         SettingsPanel _settings;
         CanvasGroup   _cg;
 
@@ -20,8 +28,25 @@ namespace Indigo.UI
             SettingsService.ApplyOnLoad();
             Cursor.visible   = true;
             Cursor.lockState = CursorLockMode.None;
+
+            if (MenuMusic != null)
+            {
+                _musicSource = gameObject.AddComponent<AudioSource>();
+                _musicSource.clip = MenuMusic;
+                _musicSource.loop = true;
+                _musicSource.playOnAwake = false;
+                _musicSource.volume = SettingsService.MusicVolume;
+                _musicSource.Play();
+            }
+
             BuildUI();
             StartCoroutine(UIAnimator.FadeScaleIn(_cg, (RectTransform)_cg.transform, 0.35f, 0.985f));
+        }
+
+        // The settings slider changes music volume live
+        void Update()
+        {
+            if (_musicSource != null) _musicSource.volume = SettingsService.MusicVolume;
         }
 
         void BuildUI()
@@ -46,55 +71,82 @@ namespace Indigo.UI
 
             var root = (RectTransform)canvasGo.transform;
 
+            bool hasArt = BackgroundImage != null;
             var bg = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             bg.transform.SetParent(root, false);
             UIFactory.StretchToParent((RectTransform)bg.transform);
             bg.GetComponent<RawImage>().texture = WarmGradient();
 
-            // Left column: title, subtitle, buttons, stacked by a layout so nothing can overlap
-            var column = new GameObject("Column", typeof(RectTransform));
-            column.transform.SetParent(root, false);
-            UIFactory.Place((RectTransform)column.transform, 0f, 0.5f, new Vector2(180, 0), new Vector2(420, 560));
-            var col = column.AddComponent<VerticalLayoutGroup>();
-            col.spacing = 0;
-            col.childAlignment = TextAnchor.MiddleLeft;
-            col.childControlWidth = true;
-            col.childControlHeight = true;
-            col.childForceExpandWidth = true;
-            col.childForceExpandHeight = false;
-
-            var title = UIFactory.Label("Title", column.transform, GameTitle, UITheme.FontTitle, UITheme.TextPrimary, TextAnchor.LowerLeft);
-            title.font = UITheme.UIFontBold;
-            title.gameObject.AddComponent<LayoutElement>().preferredHeight = 104;
-
-            var sub = UIFactory.Label("Subtitle", column.transform, Subtitle, UITheme.FontHeader, UITheme.Accent, TextAnchor.UpperLeft);
-            sub.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
-
-            var gap = new GameObject("Gap", typeof(RectTransform), typeof(LayoutElement));
-            gap.transform.SetParent(column.transform, false);
-            gap.GetComponent<LayoutElement>().preferredHeight = 40;
-
-            var buttons = new GameObject("Buttons", typeof(RectTransform));
-            buttons.transform.SetParent(column.transform, false);
-            var layout = buttons.AddComponent<VerticalLayoutGroup>();
-            layout.spacing  = UITheme.Gap;
-            layout.childAlignment        = TextAnchor.UpperLeft;
-            layout.childControlWidth     = false;
-            layout.childControlHeight    = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-
-            bool hasSave = Indigo.Game.SaveGame.HasSave;
-            if (hasSave)
+            if (hasArt)
             {
-                AddMenuButton(buttons.transform, "Continue", OnPlay, primary: true);
-                AddMenuButton(buttons.transform, "New game", OnNewGame);
-            }
-            else AddMenuButton(buttons.transform, "Play", OnPlay, primary: true);
-            AddMenuButton(buttons.transform, "Settings", OnSettings);
-            AddMenuButton(buttons.transform, "Quit",     OnQuit);
+                // Key art fills the screen at any aspect (cropped, never stretched); the logo is part of the art
+                var art = new GameObject("BackgroundImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(AspectRatioFitter));
+                art.transform.SetParent(root, false);
+                art.GetComponent<Image>().sprite = BackgroundImage;
+                art.GetComponent<Image>().raycastTarget = false;
+                var fitter = art.GetComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fitter.aspectRatio = BackgroundImage.rect.width / BackgroundImage.rect.height;
 
-            BuildMenuCard(root);
+                // Dark band at the bottom so the buttons read over the busy picture
+                var shade = new GameObject("BottomShade", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+                shade.transform.SetParent(root, false);
+                var shRt = (RectTransform)shade.transform;
+                shRt.anchorMin = Vector2.zero; shRt.anchorMax = new Vector2(1f, 0.38f);
+                shRt.offsetMin = shRt.offsetMax = Vector2.zero;
+                var shImg = shade.GetComponent<RawImage>();
+                shImg.texture = BottomShade();
+                shImg.raycastTarget = false;
+
+                var row = new GameObject("Buttons", typeof(RectTransform));
+                row.transform.SetParent(root, false);
+                UIFactory.Place((RectTransform)row.transform, 0.5f, 0f, new Vector2(0, 64), new Vector2(1200, 58));
+                var h = row.AddComponent<HorizontalLayoutGroup>();
+                h.spacing = UITheme.Gap;
+                h.childAlignment = TextAnchor.MiddleCenter;
+                h.childControlWidth = h.childControlHeight = false;
+                h.childForceExpandWidth = h.childForceExpandHeight = false;
+                AddMenuButtons(row.transform, centered: true);
+            }
+            else
+            {
+                // Left column: title, subtitle, buttons, stacked by a layout so nothing can overlap
+                var column = new GameObject("Column", typeof(RectTransform));
+                column.transform.SetParent(root, false);
+                UIFactory.Place((RectTransform)column.transform, 0f, 0.5f, new Vector2(180, 0), new Vector2(420, 560));
+                var col = column.AddComponent<VerticalLayoutGroup>();
+                col.spacing = 0;
+                col.childAlignment = TextAnchor.MiddleLeft;
+                col.childControlWidth = true;
+                col.childControlHeight = true;
+                col.childForceExpandWidth = true;
+                col.childForceExpandHeight = false;
+
+                var title = UIFactory.Label("Title", column.transform, GameTitle, UITheme.FontTitle, UITheme.TextPrimary, TextAnchor.LowerLeft);
+                title.font = UITheme.UIFontBold;
+                title.gameObject.AddComponent<LayoutElement>().preferredHeight = 104;
+
+                var sub = UIFactory.Label("Subtitle", column.transform, Subtitle, UITheme.FontHeader, UITheme.Accent, TextAnchor.UpperLeft);
+                sub.gameObject.AddComponent<LayoutElement>().preferredHeight = 48;
+
+                var gap = new GameObject("Gap", typeof(RectTransform), typeof(LayoutElement));
+                gap.transform.SetParent(column.transform, false);
+                gap.GetComponent<LayoutElement>().preferredHeight = 40;
+
+                var buttons = new GameObject("Buttons", typeof(RectTransform));
+                buttons.transform.SetParent(column.transform, false);
+                var layout = buttons.AddComponent<VerticalLayoutGroup>();
+                layout.spacing  = UITheme.Gap;
+                layout.childAlignment        = TextAnchor.UpperLeft;
+                layout.childControlWidth     = false;
+                layout.childControlHeight    = true;
+                layout.childForceExpandWidth = false;
+                layout.childForceExpandHeight = false;
+
+                AddMenuButtons(buttons.transform, centered: false);
+
+                BuildMenuCard(root);
+            }
 
             var hint = UIFactory.Label("Hint", root, "v0.1  •  built with Unity 6", UITheme.FontSmall, UITheme.TextSecondary, TextAnchor.LowerRight);
             var hRt = hint.rectTransform;
@@ -112,16 +164,33 @@ namespace Indigo.UI
             _settings.Build((RectTransform)settingsLayer.transform, onBack: () => { });
         }
 
-        void AddMenuButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool primary = false)
+        void AddMenuButtons(Transform parent, bool centered)
         {
-            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(300, 58), primary);
+            float w = centered ? 240f : 300f;
+            if (Indigo.Game.SaveGame.HasSave)
+            {
+                AddMenuButton(parent, "Continue", OnPlay, w, centered, primary: true);
+                AddMenuButton(parent, "New game", OnNewGame, w, centered);
+            }
+            else AddMenuButton(parent, "Play", OnPlay, w, centered, primary: true);
+            AddMenuButton(parent, "Settings", OnSettings, w, centered);
+            AddMenuButton(parent, "Quit",     OnQuit, w, centered);
+        }
+
+        void AddMenuButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, float width, bool centered, bool primary = false)
+        {
+            var btn = UIFactory.TextButton(label + "Button", parent, label, new Vector2(width, 58), primary);
             var le  = btn.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = 58;
+            le.preferredWidth = width;
 
             var lbl = btn.GetComponentInChildren<Text>();
-            lbl.alignment = TextAnchor.MiddleLeft;
-            lbl.rectTransform.offsetMin = new Vector2(24, 0);
-            lbl.rectTransform.offsetMax = new Vector2(-16, 0);
+            if (!centered)
+            {
+                lbl.alignment = TextAnchor.MiddleLeft;
+                lbl.rectTransform.offsetMin = new Vector2(24, 0);
+                lbl.rectTransform.offsetMax = new Vector2(-16, 0);
+            }
 
             btn.onClick.AddListener(onClick);
         }
@@ -157,6 +226,21 @@ namespace Indigo.UI
                 price.font = UITheme.UIFontBold;
                 UIFactory.Place(price.rectTransform, 1f, 1f, new Vector2(-32, y - 12), new Vector2(80, 30));
             }
+        }
+
+        static Texture2D BottomShade()
+        {
+            // Vertical: espresso-dark at the bottom edge fading to clear at the top
+            const int H = 64;
+            var tex = new Texture2D(1, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var c = UITheme.Hex(0x140D09);
+            for (int y = 0; y < H; y++)
+            {
+                float t = 1f - y / (H - 1f);
+                tex.SetPixel(0, y, UITheme.WithAlpha(c, 0.85f * t * t));
+            }
+            tex.Apply();
+            return tex;
         }
 
         static Texture2D WarmGradient()

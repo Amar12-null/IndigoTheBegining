@@ -56,6 +56,9 @@ namespace Indigo.Integration
             if (_inHand) UIEvents.SetHeldItem(Label, HasDrink ? "Ready to serve" : "Fill it at the machine");
         }
 
+        /// <summary>Old name used by DrinkSelectorStation (keys 1-4); same as SetDrink.</summary>
+        public void AssignDrinkType(OrderType t) => SetDrink(t);
+
         void Update()
         {
             if (transform.parent != _lastParent)

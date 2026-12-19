@@ -51,6 +51,9 @@ namespace Indigo.Interaction
             if (_near.Count == 0) ShowPrompt(null, null);
         }
 
+        /// <summary>True while some nearby interactable owns the on-screen prompt.</summary>
+        public static bool HasFocus => _near.Count > 0 && _focused != null;
+
         public static bool Is(IInteractable i)
         {
             if (UIEvents.IsPaused) return false;

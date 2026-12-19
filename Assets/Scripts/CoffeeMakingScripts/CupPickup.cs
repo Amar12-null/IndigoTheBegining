@@ -7,31 +7,37 @@ public class CupPickup : MonoBehaviour
     public GameObject saucer;       
 
     public bool isPickedUp = false;
-    
     public bool isOnMachine = false;
     public bool isFilled = false;
 
-    
-
     void Start()
     {
-        
-        
         if (coffeeLiquid != null) coffeeLiquid.SetActive(false);
         if (saucer != null) saucer.SetActive(false);
     }
 
-    public void PickUp()
-    {
-        isPickedUp = true;
-        isOnMachine = false;
+   public void PickUp()
+{
+    isPickedUp = true;
+    isOnMachine = false;
 
-        handPoint.GetComponentInParent<ArmOverride>().isHoldingRight = true;
-        transform.SetParent(handPoint);
-        transform.localPosition = Vector3.zero;
-        transform.localRotation = Quaternion.identity;
-        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Pickup);
+    // Osiguraj referencu na ruku prije pristupa
+    var arm = handPoint.GetComponentInParent<ArmOverride>();
+    if (arm != null) arm.isHoldingRight = true;
+
+    transform.SetParent(handPoint);
+    transform.localPosition = Vector3.zero;
+    transform.localRotation = Quaternion.identity;
+    
+    
+    // Ako želiš da tacna bude uvijek tu kad je uzmeš, koristi: saucer.SetActive(true);
+    if (saucer != null) 
+    {
+        saucer.SetActive(isFilled); 
     }
+
+    Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Pickup);
+}
 
     public void PutOnMachine(Transform machineSlot)
     {
@@ -41,6 +47,8 @@ public class CupPickup : MonoBehaviour
         transform.SetParent(machineSlot);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
+       
+        // Zvuk spuštanja na mašinu
         Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Place);
     }
 
@@ -50,7 +58,7 @@ public class CupPickup : MonoBehaviour
         if (coffeeLiquid != null) coffeeLiquid.SetActive(true);
     }
 
-    public void PutOnTray(Transform traySlot)
+   public void PutOnTray(Transform traySlot)
     {
         isPickedUp = false;
         isOnMachine = false;
@@ -58,11 +66,14 @@ public class CupPickup : MonoBehaviour
         transform.SetParent(traySlot);
         transform.localPosition = Vector3.zero;
         transform.localRotation = Quaternion.identity;
-        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Place);
-
-        if (saucer != null)
+    
+        // OVDJE JE KLJUČ: Uvijek upali tacnu kada stavljaš na tacnu
+        if (saucer != null) 
         {
-            saucer.SetActive(true);
+            saucer.SetActive(true); 
         }
+
+        // Zvuk spuštanja na tacnu
+        Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Place);
     }
 }

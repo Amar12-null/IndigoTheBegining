@@ -14,11 +14,8 @@ namespace Indigo.Game
         [Tooltip("Trajanje jednog radnog dana u sekundama.")]
         public float dayDuration = 180f;
 
-        [Tooltip("Sekundi prije nego što dan 1 automatski počne (npr. da igrač dobije par sekundi).")]
-        public float startDelay = 2f;
-
-        [Tooltip("Automatski počinje sljedeći dan kad igrač zatvori summary.")]
-        public bool autoStartFirstDay = true;
+        [Tooltip("Tipka kojom igrač otvara kafić (počinje dan) dok je dan u pripremi. Ne S: S je hod unazad.")]
+        public KeyCode startKey = KeyCode.Return;
 
         [Header("Difficulty scaling")]
         [Tooltip("Bazna stopa spawnanja se dijeli sa ovim svakim danom (faster spawning).")]
@@ -43,7 +40,6 @@ namespace Indigo.Game
         public event Action<DaySummary> OnDayEnded;
         public event Action<DayPhase> OnPhaseChanged;
 
-        private float _startCountdown;
         private float _baseMinInterval, _baseMaxInterval;
 
         /// <summary>Multiplier for customer patience on the current day (never below half).</summary>
@@ -72,13 +68,6 @@ namespace Indigo.Game
             if (Instance == this) Instance = null;
         }
 
-        void Start()
-        {
-            if (autoStartFirstDay) _startCountdown = startDelay;
-        }
-
-        public float PreDayCountdown => _startCountdown;
-
         /// <summary>Set by the tutorial: while true the first day waits in PreDay (no clock, no random guests).</summary>
         public bool HoldPreDay { get; set; }
 
@@ -88,10 +77,11 @@ namespace Indigo.Game
 
             if (Phase == DayPhase.PreDay && HoldPreDay) return;
 
-            if (Phase == DayPhase.PreDay && _startCountdown > 0f)
+            // The player opens the café when ready (time to buy upgrades first)
+            if (Phase == DayPhase.PreDay)
             {
-                _startCountdown -= Time.deltaTime;
-                if (_startCountdown <= 0f) StartNextDay();
+                if (Input.GetKeyDown(startKey) || (startKey == KeyCode.Return && Input.GetKeyDown(KeyCode.KeypadEnter)))
+                    StartNextDay();
                 return;
             }
 
@@ -108,6 +98,10 @@ namespace Indigo.Game
             DayServed = MoneyManager.CustomersServed;
             DayLost = MoneyManager.CustomersLost;
             DayEarnedAtStart = MoneyManager.TotalEarned;
+
+            // Guests still walking out from yesterday must not carry over into the new day
+            foreach (var c in FindObjectsByType<Customer>()) Destroy(c.gameObject);
+            OrderRegistry.Clear();
 
             ApplyDifficulty(CurrentDay);
 
@@ -157,7 +151,7 @@ namespace Indigo.Game
             return "D";
         }
 
-        void SetPhase(DayPhase p)
+        public void SetPhase(DayPhase p)
         {
             if (Phase == p) return;
             Phase = p;

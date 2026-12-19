@@ -105,10 +105,10 @@ namespace Indigo.Customers
                 var le = row.AddComponent<LayoutElement>();
                 le.preferredHeight = 40;
 
-                var icon = UIFactory.Badge("Icon", row.transform, t.Order.Icon(), t.Order.Color(), 30);
+                var icon = UIFactory.Badge("Icon", row.transform, taken ? t.Order.Icon() : UIIcons.Dot, taken ? t.Order.Color() : UITheme.PanelHover, 30);
                 UIFactory.Place(icon, 0f, 0.5f, new Vector2(6, 0), new Vector2(30, 30));
 
-                var label = UIFactory.Label("Name", row.transform, t.Order.DisplayName(), UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
+                var label = UIFactory.Label("Name", row.transform, taken ? t.Order.DisplayName() : "???", UITheme.FontBody, UITheme.TextPrimary, TextAnchor.MiddleLeft);
                 var lRt = label.rectTransform;
                 lRt.anchorMin = Vector2.zero;
                 lRt.anchorMax = Vector2.one;

@@ -37,16 +37,16 @@ namespace Indigo.Audio
     {
         public static SoundManager Instance { get; private set; }
 
-        [Header("Mix")]
-        [Range(0f, 1f)] public float masterVolume = 1f;
-        [Range(0f, 1f)] public float sfxVolume = 1f;
-        [Range(0f, 1f)] public float musicVolume = 0.5f;
+        // Volumes come from SettingsService (Settings sliders); master is applied by AudioListener.volume.
+        static float SfxVolume => Indigo.UI.SettingsService.SFXVolume;
+        static float MusicVolume => Indigo.UI.SettingsService.MusicVolume;
 
         [Header("SFX library")]
         public SfxEntry[] sfx;
 
-        [Header("Music")]
-        public AudioClip ambientMusic;
+        [Header("Music Playlist")]
+        [Tooltip("Pjesme se puštaju nasumičnim redom, jedna za drugom.")]
+        public AudioClip[] ambientMusicPlaylist;
         public bool loopMusic = true;
 
         [Header("Pool")]
@@ -72,7 +72,27 @@ namespace Indigo.Audio
             BuildIndex();
             BuildPool();
             BuildMusicSource();
-            if (ambientMusic != null) PlayMusic(ambientMusic);
+            PlayNextSong();
+        }
+
+        void Update()
+        {
+            if (_musicSource == null) return;
+            _musicSource.volume = MusicVolume; // follows the Settings slider live
+            if (loopMusic && !_musicSource.isPlaying && _musicSource.clip != null && !_temporary) PlayNextSong();
+        }
+
+        int _song = -1;
+
+        void PlayNextSong()
+        {
+            if (ambientMusicPlaylist == null || ambientMusicPlaylist.Length == 0) return;
+            int n = ambientMusicPlaylist.Length;
+            // Random order without playing the same song twice in a row
+            int next = n == 1 ? 0 : (_song + Random.Range(1, n)) % n;
+            if (_song < 0) next = Random.Range(0, n);
+            _song = next;
+            PlayMusic(ambientMusicPlaylist[_song]);
         }
 
         void OnDestroy()
@@ -111,7 +131,8 @@ namespace Indigo.Audio
             go.transform.SetParent(transform, false);
             _musicSource = go.AddComponent<AudioSource>();
             _musicSource.playOnAwake = false;
-            _musicSource.loop = loopMusic;
+            // With several songs the source plays each once and Update moves on to the next
+            _musicSource.loop = loopMusic && (ambientMusicPlaylist == null || ambientMusicPlaylist.Length <= 1);
             _musicSource.spatialBlend = 0f;
         }
 
@@ -131,7 +152,7 @@ namespace Indigo.Audio
             _nextSource = (_nextSource + 1) % _sfxPool.Count;
 
             src.clip = clip;
-            src.volume = (entry != null ? entry.volume : 0.5f) * sfxVolume * masterVolume;
+            src.volume = (entry != null ? entry.volume : 0.5f) * SfxVolume;
             src.pitch = entry != null ? Random.Range(entry.pitchMin, entry.pitchMax) : Random.Range(0.97f, 1.03f);
             src.Play();
         }
@@ -140,7 +161,7 @@ namespace Indigo.Audio
         {
             var clip = Resolve(id, out var entry);
             if (clip == null) return;
-            AudioSource.PlayClipAtPoint(clip, worldPos, (entry != null ? entry.volume : 0.5f) * sfxVolume * masterVolume);
+            AudioSource.PlayClipAtPoint(clip, worldPos, (entry != null ? entry.volume : 0.5f) * SfxVolume);
         }
 
         // ---- clip lookup: inspector entry, then Resources/Audio/<SfxId>, then a tiny synthesized blip ----
@@ -209,7 +230,7 @@ namespace Indigo.Audio
         {
             if (_musicSource == null || clip == null) return;
             _musicSource.clip = clip;
-            _musicSource.volume = musicVolume * masterVolume;
+            _musicSource.volume = MusicVolume;
             _musicSource.Play();
         }
 
@@ -217,9 +238,5 @@ namespace Indigo.Audio
         {
             if (_musicSource != null) _musicSource.Stop();
         }
-
-        public void SetMusicVolume(float v) { musicVolume = Mathf.Clamp01(v); if (_musicSource != null) _musicSource.volume = musicVolume * masterVolume; }
-        public void SetSfxVolume(float v)   { sfxVolume = Mathf.Clamp01(v); }
-        public void SetMasterVolume(float v){ masterVolume = Mathf.Clamp01(v); if (_musicSource != null) _musicSource.volume = musicVolume * masterVolume; }
     }
 }

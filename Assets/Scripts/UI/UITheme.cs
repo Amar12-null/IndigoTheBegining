@@ -73,5 +73,17 @@ namespace Indigo.UI
             new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, a);
 
         public static Color WithAlpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+        // Names used by Amar's UI code (merged from main), mapped onto the warm café palette
+        public static readonly Color PanelDark      = Hex(0x1E1510);
+        public static readonly Color BackdropTop    = Hex(0x3A2A20);
+        public static readonly Color BackdropBottom = Hex(0x150E0A);
+        public static readonly Color AccentSoft     = WithAlpha(Accent, 0.18f);
+        public static readonly Color Gold           = Accent;
+        public static readonly Color GoldHover      = AccentHover;
+        public static readonly Color TextMuted      = Hex(0x9C8574);
+        public static readonly Color TextShadow     = new Color(0f, 0f, 0f, 0.45f);
+        public static readonly Color Divider        = new Color(1f, 0.92f, 0.85f, 0.08f);
+        public static readonly Color Stroke         = new Color(1f, 0.92f, 0.85f, 0.12f);
     }
 }

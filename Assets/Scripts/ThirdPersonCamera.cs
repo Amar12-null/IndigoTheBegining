@@ -1,4 +1,5 @@
 using UnityEngine;
+using Indigo.UI; 
 
 public class ThirdPersonCamera : MonoBehaviour
 {
@@ -7,9 +8,8 @@ public class ThirdPersonCamera : MonoBehaviour
     public Transform playerBody;   
     
     [Header("Skrivanje Glave")]
-    public Transform headBone;     // NOVO: Ovdje ćemo uvući kost glave tvog lika
+    public Transform headBone;     
 
-    public float mouseSensitivity = 2f;
     public float minY = -30f;
     public float maxY = 60f;
 
@@ -35,6 +35,8 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void Update()
     {
+        if (UIEvents.IsPaused) return; // Ne dozvoli promjenu kamere u meniju
+
         if (Input.GetKeyDown(KeyCode.F5))
         {
             isFirstPerson = !isFirstPerson; 
@@ -43,17 +45,17 @@ public class ThirdPersonCamera : MonoBehaviour
 
     void LateUpdate()
     {
-        if (Indigo.UI.UIEvents.IsPaused) return; // menus open: the mouse belongs to the UI
-        mouseSensitivity = Indigo.UI.SettingsService.MouseSensitivity; // Settings slider
-        yaw += Input.GetAxis("Mouse X") * mouseSensitivity;
-        pitch -= Input.GetAxis("Mouse Y") * mouseSensitivity;
+        if (UIEvents.IsPaused) return; // Ne dozvoli okretanje kamere u meniju
+
+        // Čitamo brzinu miša iz koleginog Settings menija
+        float currentSens = SettingsService.MouseSensitivity;
+
+        yaw += Input.GetAxis("Mouse X") * currentSens;
+        pitch -= Input.GetAxis("Mouse Y") * currentSens;
         pitch = Mathf.Clamp(pitch, minY, maxY);
 
         if (isFirstPerson)
         {
-            // === FIRST PERSON LOGIKA ===
-            
-            // 1. Skrivamo glavu! (Smanjujemo kost na nulu)
             if (headBone != null) headBone.localScale = Vector3.zero;
 
             if (playerBody != null)
@@ -67,9 +69,6 @@ public class ThirdPersonCamera : MonoBehaviour
         }
         else
         {
-            // === THIRD PERSON LOGIKA ===
-            
-            // 2. Vraćamo glavu na normalnu veličinu!
             if (headBone != null) headBone.localScale = Vector3.one;
             
             transform.position = target.position + Vector3.up * 2.8f;

@@ -31,7 +31,7 @@ namespace Indigo.UI
             var dim = UIFactory.Panel("Dim", root.transform, UITheme.Scrim);
             UIFactory.StretchToParent((RectTransform)dim.transform);
 
-            _cardRt = UIFactory.Card("Card", root.transform, new Vector2(CardW, 476));
+            _cardRt = UIFactory.Card("Card", root.transform, new Vector2(CardW, 668));
 
             var title = UIFactory.Label("Title", _cardRt, "Settings", UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.MiddleLeft);
             title.font = UITheme.UIFontBold;
@@ -40,13 +40,23 @@ namespace Indigo.UI
             AddSliderRow(_cardRt, "Master volume", -100, 0f, 1f, SettingsService.MasterVolume,
                 v => SettingsService.MasterVolume = v, v => Mathf.RoundToInt(v * 100f) + "%");
 
-            AddSliderRow(_cardRt, "Mouse sensitivity", -164, 0.5f, 8f, SettingsService.MouseSensitivity,
+            AddSliderRow(_cardRt, "Music volume", -164, 0f, 1f, SettingsService.MusicVolume,
+                v => SettingsService.MusicVolume = v, v => Mathf.RoundToInt(v * 100f) + "%");
+
+            AddSliderRow(_cardRt, "Effects volume", -228, 0f, 1f, SettingsService.SFXVolume,
+                v => SettingsService.SFXVolume = v, v => Mathf.RoundToInt(v * 100f) + "%");
+
+            AddSliderRow(_cardRt, "Mouse sensitivity", -292, 0.5f, 8f, SettingsService.MouseSensitivity,
                 v => SettingsService.MouseSensitivity = v, v => v.ToString("0.0"));
 
-            AddToggleRow(_cardRt, "Fullscreen", -228, SettingsService.Fullscreen,
+            AddToggleRow(_cardRt, "Fullscreen", -356, SettingsService.Fullscreen,
                 v => SettingsService.Fullscreen = v);
 
-            AddTutorialRow(_cardRt, -292);
+            // Button hints ("E  Take order") over the world; the guided tutorial below is separate
+            AddToggleRow(_cardRt, "Show key hints", -420, SettingsService.ShowTutorial,
+                v => SettingsService.ShowTutorial = v);
+
+            AddTutorialRow(_cardRt, -484);
 
             var back = UIFactory.TextButton("BackButton", _cardRt, "Done", new Vector2(CardW - 2 * Inset, 56), primary: true);
             UIFactory.Place(back.GetComponent<RectTransform>(), 0.5f, 0f, new Vector2(0, 32), new Vector2(CardW - 2 * Inset, 56));

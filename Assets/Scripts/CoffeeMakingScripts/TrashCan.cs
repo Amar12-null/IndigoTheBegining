@@ -7,7 +7,9 @@ public class TrashCan : MonoBehaviour, IInteractable
 
     private bool playerNear = false;
 
-    public string PromptKey => "E";
+    // A cup is thrown away with Q so a stray E press never loses a finished drink;
+    // knocking out a used portafilter stays on E like every other station.
+    public string PromptKey => playerHand.GetComponentInChildren<CupPickup>() != null ? "Q" : "E";
 
     public string PromptText
     {
@@ -22,11 +24,13 @@ public class TrashCan : MonoBehaviour, IInteractable
 
     void Update()
     {
-        if (!playerNear || !Input.GetKeyDown(KeyCode.E) || !InteractionFocus.Is(this)) return;
+        if (!playerNear || !InteractionFocus.Is(this)) return;
 
         CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
         if (heldCup != null)
         {
+            if (!Input.GetKeyDown(KeyCode.Q)) return;
+            Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Drop);
             Destroy(heldCup.gameObject);
             var arm = playerHand.GetComponentInParent<ArmOverride>();
             if (arm != null) arm.isHoldingRight = false;
@@ -34,7 +38,7 @@ public class TrashCan : MonoBehaviour, IInteractable
         }
 
         var pf = playerHand.GetComponentInChildren<PortafilterPickup>();
-        if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee)
+        if (pf != null && pf.currentState == PortafilterPickup.PortafilterState.UsedCoffee && Input.GetKeyDown(KeyCode.E))
         {
             pf.EmptyCoffee();
             Indigo.Audio.SoundManager.Sfx(Indigo.Audio.SfxId.Drop); // knock-out against the bin

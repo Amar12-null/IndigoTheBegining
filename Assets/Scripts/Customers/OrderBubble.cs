@@ -11,6 +11,7 @@ namespace Indigo.Customers
         private Text _caption;
         private Image _panel;
         private GameObject _check;
+        private System.Action _hide; // reveals the drink when the order is taken
         private Image _patienceFill;
         private RectTransform _patienceFillRt;
         private float _patienceFillFullWidth;
@@ -43,12 +44,22 @@ namespace Indigo.Customers
             var iconBg = UIFactory.Badge("IconBg", panel.transform, owner.Order.Icon(), owner.Order.Color(), 78);
             UIFactory.Place(iconBg, 0f, 0.5f, new Vector2(16, 0), new Vector2(78, 78));
 
+            // The drink stays a mystery ("???") until the order is taken: only then do icon and name appear
+            var iconImg = iconBg.GetComponent<Image>();
+            var glyph = iconBg.Find("Glyph").gameObject;
+            iconImg.color = UITheme.PanelLight;
+            glyph.SetActive(false);
+            var mystery = UIFactory.Label("Mystery", iconBg, "?", 44, UITheme.Accent, TextAnchor.MiddleCenter);
+            mystery.font = UITheme.UIFontBold;
+            UIFactory.StretchToParent(mystery.rectTransform);
+            bubble._hide = () => { iconImg.color = owner.Order.Color(); glyph.SetActive(true); mystery.gameObject.SetActive(false); };
+
             var check = UIFactory.Badge("Taken", iconBg, UIIcons.Check, UITheme.Success, 32);
             UIFactory.Place(check, 1f, 1f, new Vector2(8, 8), new Vector2(32, 32));
             check.gameObject.SetActive(false);
             bubble._check = check.gameObject;
 
-            var label = UIFactory.Label("Order", panel.transform, owner.Order.DisplayName(), UITheme.FontHeader, UITheme.TextPrimary, TextAnchor.LowerLeft);
+            var label = UIFactory.Label("Order", panel.transform, "???", UITheme.FontHeader, UITheme.Accent, TextAnchor.LowerLeft);
             label.font = UITheme.UIFontBold;
             UIFactory.Place(label.rectTransform, 0f, 1f, new Vector2(110, -12), new Vector2(250, 42));
             bubble._label = label;
@@ -101,6 +112,8 @@ namespace Indigo.Customers
         public void MarkOrderTaken()
         {
             if (_check != null) _check.SetActive(true);
+            if (_hide != null) { _hide(); _hide = null; }
+            if (_label != null) { _label.text = _owner.Order.DisplayName(); _label.color = UITheme.TextPrimary; }
             if (_caption != null) _caption.text = _owner.Order.Recipe();
         }
 

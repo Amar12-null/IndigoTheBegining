@@ -40,7 +40,10 @@ namespace Indigo.Shop
 
         void Update()
         {
-            if (Input.GetKeyDown(toggleKey)) Toggle();
+            // Opens only at the cash register (ShopTrigger); closes from anywhere
+            if (!Input.GetKeyDown(toggleKey)) return;
+            if (_isOpen) Close();
+            else if (ShopTrigger.PlayerAtRegister && !UIEvents.IsPaused) Open();
         }
 
         void BuildPanel()
@@ -86,9 +89,21 @@ namespace Indigo.Shop
             UIFactory.Icon("Coin", stats.transform, UIIcons.Coin, UITheme.Accent, 26);
             _balanceLabel = HeaderValue(stats.transform, "Balance");
 
+            // More upgrades than fit: the grid scrolls inside a masked window
+            var window = new GameObject("ScrollWindow", typeof(RectTransform), typeof(RectMask2D));
+            window.transform.SetParent(card, false);
+            var windowRt = UIFactory.Place((RectTransform)window.transform, 0.5f, 1f, new Vector2(0, -104), new Vector2(w - 2 * inset, 420));
+
             var listGo = new GameObject("List", typeof(RectTransform));
-            listGo.transform.SetParent(card, false);
-            _list = UIFactory.Place((RectTransform)listGo.transform, 0.5f, 1f, new Vector2(0, -104), new Vector2(w - 2 * inset, 420));
+            listGo.transform.SetParent(windowRt, false);
+            _list = UIFactory.Place((RectTransform)listGo.transform, 0.5f, 1f, Vector2.zero, new Vector2(w - 2 * inset, 420));
+            listGo.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = window.AddComponent<ScrollRect>();
+            scroll.content = _list;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 35f;
 
             var layout = listGo.AddComponent<GridLayoutGroup>();
             layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -118,6 +133,7 @@ namespace Indigo.Shop
                 var grid = _list.GetComponent<GridLayoutGroup>();
                 var last = _rows[_rows.Count - 1];
                 last.AddComponent<LayoutElement>().ignoreLayout = true;
+                grid.padding.bottom = Mathf.RoundToInt(grid.cellSize.y + grid.spacing.y); // keep room for it in the scroll height
                 int row = _rows.Count / 2;
                 UIFactory.Place((RectTransform)last.transform, 0.5f, 1f,
                     new Vector2(0, -row * (grid.cellSize.y + grid.spacing.y)), grid.cellSize);

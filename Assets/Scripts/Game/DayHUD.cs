@@ -78,8 +78,8 @@ namespace Indigo.Game
 
             if (dm.Phase == DayManager.DayPhase.PreDay)
             {
-                int seconds = Mathf.CeilToInt(Mathf.Max(0f, dm.PreDayCountdown));
-                if (_timeLabel != null) _timeLabel.text = Override ?? ("Opens in " + seconds + "s");
+                string key = dm.startKey == KeyCode.Return ? "Enter" : dm.startKey.ToString();
+                if (_timeLabel != null) _timeLabel.text = Override ?? ("Press " + key + " to open");
                 if (_clockRt != null) _clockRt.gameObject.SetActive(false);
                 if (_timeFillRt != null) _timeFillRt.sizeDelta = new Vector2(_trackWidth, 0f);
                 if (_timeFill != null) _timeFill.color = UITheme.Accent;

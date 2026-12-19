@@ -1,5 +1,6 @@
 using UnityEngine;
 using Indigo.Interaction;
+using Indigo.Machines;
 
 public class CoffeeMachineSlot : MonoBehaviour, IInteractable
 {
@@ -10,13 +11,26 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
     [Header("Multi-Cup Postavke")]
     public Transform[] cupSlots;
 
+    [Header("Player & UI Postavke")]
     public Transform playerHand;
     public float brewTime = 3f;
+    public Vector3 uiLocalOffset = new Vector3(0f, 1.2f, 0f);
+
+    [Header("Audio")]
+    [Tooltip("Pravi zvuk aparata; prazno = BrewStart efekat iz SoundManagera.")]
+    public AudioSource machineAudio;
 
     private float currentBrewTimer = 0f;
     private bool playerNear = false;
+    private bool _isBrewing = false; // one click starts it; the machine then brews on its own
+    private MachineProgressWorldUI _progressUI;
 
-    public string PromptKey => CanBrew() ? "LMB" : "E";
+    void Start()
+    {
+        _progressUI = MachineProgressWorldUI.Create(transform, uiLocalOffset);
+    }
+
+    public string PromptKey => _isBrewing ? "" : CanBrew() ? "LMB" : "E";
 
     float BrewTime => brewTime * Indigo.Shop.Upgrades.BrewTimeMultiplier();
 
@@ -24,10 +38,8 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
     {
         get
         {
-            if (CanBrew())
-                return currentBrewTimer > 0f
-                    ? "Brewing... " + Mathf.RoundToInt(currentBrewTimer / BrewTime * 100f) + "%"
-                    : "Hold: brew espresso";
+            if (_isBrewing) return "Brewing... " + Mathf.RoundToInt(currentBrewTimer / BrewTime * 100f) + "%";
+            if (CanBrew()) return "Click: brew espresso";
 
             var heldCup = playerHand.GetComponentInChildren<CupPickup>();
             var heldPf = playerHand.GetComponentInChildren<PortafilterPickup>();
@@ -41,10 +53,13 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
 
     void Update()
     {
+        // 3. Brewing runs on its own, even after the player walks away
+        if (_isBrewing) TickBrew();
+
         if (!playerNear) return;
 
-        // 1. POSTAVLJANJE I UZIMANJE STVARI (Tipka E)
-        if (Input.GetKeyDown(KeyCode.E) && InteractionFocus.Is(this))
+        // 1. POSTAVLJANJE I UZIMANJE STVARI (Tipka E) - blokirano dok aparat kuva
+        if (Input.GetKeyDown(KeyCode.E) && !_isBrewing && InteractionFocus.Is(this))
         {
             CupPickup heldCup = playerHand.GetComponentInChildren<CupPickup>();
             PortafilterPickup heldPortafilter = playerHand.GetComponentInChildren<PortafilterPickup>();
@@ -87,6 +102,7 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
                     readyCup.isOnMachine = false;
                     if (arm != null) arm.isHoldingRight = true;
                     PlaySfx(Indigo.Audio.SfxId.Pickup);
+                    if (_progressUI != null) _progressUI.UpdateProgress(0f);
                 }
                 // Prioritet 2: Ako nema kafe za uzeti, skini portafilter
                 else if (portafilter != null)
@@ -99,35 +115,49 @@ public class CoffeeMachineSlot : MonoBehaviour, IInteractable
                     if (arm != null) arm.isHoldingRight = true;
                     portafilter = null;
                     PlaySfx(Indigo.Audio.SfxId.Pickup);
+                    if (_progressUI != null) _progressUI.UpdateProgress(0f);
                 }
             }
         }
 
-        // 2. LOGIKA KUHANJA KAFE (Držanje lijevog klika)
-        if (CanBrew() && !Indigo.UI.UIEvents.IsPaused)
+        // 2. KUHANJE: jedan lijevi klik pokreće aparat
+        if (!_isBrewing && CanBrew() && Input.GetMouseButtonDown(0) && InteractionFocus.Is(this))
         {
-            if (Input.GetMouseButton(0))
+            _isBrewing = true;
+            currentBrewTimer = 0f;
+            if (machineAudio != null)
             {
-                if (currentBrewTimer == 0f) PlaySfx(Indigo.Audio.SfxId.BrewStart);
-                currentBrewTimer += Time.deltaTime;
-
-                if (currentBrewTimer >= BrewTime)
-                {
-                    FillAllCups();
-                    portafilter.currentState = PortafilterPickup.PortafilterState.UsedCoffee;
-                    if (portafilter.coffeeVisual != null) portafilter.coffeeVisual.SetActive(false);
-                    currentBrewTimer = 0f;
-                    PlaySfx(Indigo.Audio.SfxId.BrewDone);
-                }
+                machineAudio.pitch = 1f / Indigo.Shop.Upgrades.BrewTimeMultiplier(); // turbo machine sounds faster
+                machineAudio.Play();
             }
-            else currentBrewTimer = 0f;
+            else PlaySfx(Indigo.Audio.SfxId.BrewStart);
         }
-        else currentBrewTimer = 0f;
+    }
+
+    void TickBrew()
+    {
+        if (Indigo.UI.UIEvents.IsPaused) return;
+        currentBrewTimer += Time.deltaTime;
+        bool done = currentBrewTimer >= BrewTime;
+        if (_progressUI != null) _progressUI.UpdateProgress(currentBrewTimer / BrewTime, done);
+        if (!done) return;
+
+        _isBrewing = false;
+        currentBrewTimer = 0f;
+        if (portafilter != null)
+        {
+            FillAllCups();
+            portafilter.currentState = PortafilterPickup.PortafilterState.UsedCoffee;
+            if (portafilter.coffeeVisual != null) portafilter.coffeeVisual.SetActive(false);
+        }
+        // the real machine clip ends with its own "ding"; the fallback needs one
+        if (machineAudio == null) PlaySfx(Indigo.Audio.SfxId.BrewDone);
     }
 
     bool CanBrew()
     {
-        return portafilter != null
+        return !_isBrewing
+            && portafilter != null
             && portafilter.currentState == PortafilterPickup.PortafilterState.GroundCoffee
             && HasUnfilledCup();
     }

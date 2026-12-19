@@ -54,6 +54,7 @@ namespace Indigo.Game
         Customer _guest;
         int _servedAtStart, _balanceBeforeServe, _paid;
         ShopPanel _shop;
+        ShopTrigger _register;
         CoffeeGrinder _grinder;
         CupSpawner _cups;
 
@@ -73,6 +74,7 @@ namespace Indigo.Game
             var pm = FindAnyObjectByType<PlayerMovement>();
             _player = pm != null ? pm.transform : null;
             _shop = FindAnyObjectByType<ShopPanel>();
+            _register = FindAnyObjectByType<ShopTrigger>();
             _grinder = Nearest<CoffeeGrinder>(machine.transform.position);
             _cups = Nearest<CupSpawner>(machine.transform.position);
             BuildSteps();
@@ -107,7 +109,7 @@ namespace Indigo.Game
 
             _text.text = skipped
                 ? "Tutorial skipped. You can replay it any time from Settings."
-                : "The café is open! Americano, Cappuccino, Latte: brew an espresso, then hold E at the jug of the same colour on the back shelf.";
+                : "Press Enter to open the café! Americano, Cappuccino, Latte: brew an espresso, then hold E at the jug of the same colour.";
             _progress.text = "";
             _skipGroup.SetActive(false);
             _text.rectTransform.offsetMax = new Vector2(-UITheme.Pad, -10); // progress and skip are gone: use the full width
@@ -181,11 +183,11 @@ namespace Indigo.Game
                     Text = () => "Walk up to the guest with the order bubble and press E to take the order.",
                     IsDone = () => !GuestGone() && _guest.OrderTaken },
                 new Step {
-                    Text = () => "Go behind the counter (way in on the left). Press E at the coffee machine to take the portafilter off.",
+                    Text = () => "Go behind the counter and follow the arrow to the coffee machine. Press E to take the portafilter off.",
                     IsDone = () => !PortafilterOnMachine() || Ground(),
                     Target = () => machine.transform },
                 new Step {
-                    Text = () => "Hold E at the grinder, right of the machine, to grind coffee into the portafilter.",
+                    Text = () => "Hold the LEFT MOUSE button at the grinder to grind coffee into the portafilter.",
                     IsDone = Ground,
                     Target = () => _grinder != null ? _grinder.transform : null },
                 new Step {
@@ -193,7 +195,7 @@ namespace Indigo.Game
                     IsDone = () => PortafilterOnMachine() && Ground(),
                     Target = () => machine.transform },
                 new Step {
-                    Text = () => "Take an empty cup from the stack left of the machine (E).",
+                    Text = () => "Take an empty cup from the stack (E).",
                     IsDone = () => CupOnMachine(out _) || CupOrderBridge.InPlayerHand() != null,
                     Target = () => _cups != null ? _cups.transform : null },
                 new Step {
@@ -201,7 +203,7 @@ namespace Indigo.Game
                     IsDone = () => CupOnMachine(out _) || CupOrderBridge.CarriedFilled().Count > 0,
                     Target = () => machine.transform },
                 new Step {
-                    Text = () => "Hold the LEFT MOUSE button at the machine to brew the espresso.",
+                    Text = () => "Click the LEFT MOUSE button at the machine: it brews the espresso on its own.",
                     IsDone = () => (CupOnMachine(out bool filled) && filled) || CupOrderBridge.CarriedFilled().Count > 0,
                     Target = () => machine.transform },
                 new Step {
@@ -218,10 +220,11 @@ namespace Indigo.Game
                         return true;
                     } },
                 new Step {
-                    Text = () => "Paid: +$" + _paid + "! Guests pay for the drink plus a tip; faster service means a bigger tip. Press B to open the shop.",
-                    IsDone = () => _shop == null || _shop.IsOpen },
+                    Text = () => "Paid: +$" + _paid + "! Guests pay for the drink plus a tip; faster service means a bigger tip. Go to the cash register and press B to open the shop.",
+                    IsDone = () => _shop == null || _shop.IsOpen,
+                    Target = () => _register != null ? _register.transform : null },
                 new Step {
-                    Text = () => "Spend tips on upgrades and new drinks here. Press B again to close the shop and open the café.",
+                    Text = () => "Spend tips on upgrades and new drinks here. Press B again to close the shop.",
                     IsDone = () => _shop == null || !_shop.IsOpen },
             };
         }

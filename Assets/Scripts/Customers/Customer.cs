@@ -90,6 +90,7 @@ namespace Indigo.Customers
         }
 
         private bool _hasSpeed, _hasSit;
+        private string _sitParam = "Sit"; // our controller uses "Sit", Amar's uses "IsSitting"
         private float _moveTimer;
 
         void Awake()
@@ -104,7 +105,7 @@ namespace Indigo.Customers
                 foreach (var p in animator.parameters)
                 {
                     if (p.name == "Speed") _hasSpeed = true;
-                    if (p.name == "Sit") _hasSit = true;
+                    if (p.name == "Sit" || p.name == "IsSitting") { _hasSit = true; _sitParam = p.name; }
                 }
             }
         }
@@ -209,7 +210,7 @@ namespace Indigo.Customers
             _agent.ResetPath();
             _agent.enabled = false;
             transform.SetPositionAndRotation(CurrentTable.SeatPosition, CurrentTable.SeatRotation);
-            if (_hasSit) animator.SetBool("Sit", true);
+            if (_hasSit) animator.SetBool(_sitParam, true);
             CurrentState = State.Sitting;
             _stateTimer = 0.6f;
         }
@@ -337,7 +338,7 @@ namespace Indigo.Customers
             }
             CurrentState = State.Leaving;
             _moveTimer = 0f;
-            if (_hasSit) animator.SetBool("Sit", false);
+            if (_hasSit) animator.SetBool(_sitParam, false);
             if (!_agent.enabled)
             {
                 if (NavMesh.SamplePosition(transform.position, out var hit, 3f, NavMesh.AllAreas))

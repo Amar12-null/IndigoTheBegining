@@ -6,6 +6,12 @@ namespace Indigo.Game
 {
     public class EndOfDayPanel : MonoBehaviour
     {
+        [Header("Player Reset")]
+        [Tooltip("Igrač se vraća na ovu poziciju kad počne sljedeći dan (prazno = bez resetovanja).")]
+        public GameObject playerObject;
+        public Vector3 playerStartPositions = new Vector3(0f, 1f, 0f);
+        public Vector3 playerStartRotation = Vector3.zero;
+
         private RectTransform _root;
         private CanvasGroup _cg;
         private UIBackgroundBlur _blur;
@@ -108,7 +114,11 @@ namespace Indigo.Game
             _root.SetAsLastSibling();
 
             if (_dayLabel    != null) _dayLabel.text    = "Day " + s.Day + " complete";
-            if (_ratingLabel != null) _ratingLabel.text = s.Rating;
+            if (_ratingLabel != null)
+            {
+                _ratingLabel.text = s.Rating;
+                _ratingLabel.color = RatingColor(s.Rating);
+            }
             if (_servedLabel != null) _servedLabel.text = s.CustomersServed.ToString();
             if (_lostLabel   != null) _lostLabel.text   = s.CustomersLost.ToString();
             if (_earnedLabel != null) _earnedLabel.text = "$" + s.Earned;
@@ -127,7 +137,30 @@ namespace Indigo.Game
             UIEvents.SetPaused(false);
             Cursor.visible = false;
             Cursor.lockState = CursorLockMode.Locked;
+
+            if (playerObject != null)
+            {
+                // A CharacterController overrides transform writes unless it is off for the teleport
+                var controller = playerObject.GetComponent<CharacterController>();
+                if (controller != null) controller.enabled = false;
+                playerObject.transform.SetPositionAndRotation(playerStartPositions, Quaternion.Euler(playerStartRotation));
+                if (controller != null) controller.enabled = true;
+            }
+
             if (DayManager.Instance != null) DayManager.Instance.StartNextDay();
+        }
+
+        static Color RatingColor(string rating)
+        {
+            if (string.IsNullOrEmpty(rating)) return UITheme.Accent;
+            switch (char.ToUpperInvariant(rating.Trim()[0]))
+            {
+                case 'S':
+                case 'A': return UITheme.Success;
+                case 'B': return UITheme.Accent;
+                case 'C': return UITheme.Warning;
+                default:  return UITheme.Danger;
+            }
         }
     }
 }

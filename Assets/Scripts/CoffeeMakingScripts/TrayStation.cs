@@ -8,8 +8,11 @@ public class TrayStation : MonoBehaviour, IInteractable
 
     private bool isPlayerNear = false;
 
-    public string PromptKey => "E";
-    public string PromptText => servingTrayScript != null ? servingTrayScript.PromptText() : null;
+    static bool Unlocked => Indigo.Shop.Upgrades.IsOwned(Indigo.Shop.UpgradeId.ServingTray);
+
+    public string PromptKey => Unlocked ? "E" : "";
+    public string PromptText => !Unlocked ? "Tray locked: buy it in the shop"
+        : servingTrayScript != null ? servingTrayScript.PromptText() : null;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -27,7 +30,7 @@ public class TrayStation : MonoBehaviour, IInteractable
 
     private void Update()
     {
-        if (isPlayerNear && servingTrayScript != null && Input.GetKeyDown(KeyCode.E) && InteractionFocus.Is(this))
+        if (isPlayerNear && Unlocked && servingTrayScript != null && Input.GetKeyDown(KeyCode.E) && InteractionFocus.Is(this))
             servingTrayScript.InteractWithTray();
     }
 }

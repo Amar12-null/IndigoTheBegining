@@ -9,10 +9,16 @@ namespace Indigo.Shop
         ComfyChairs,
         ReputationSign,
         MarketingPosters,
-        MenuCappuccino,
+        MenuCappuccino, // no longer sold (Cappuccino is on the menu from day one); kept so old saves parse
         MenuLatte,
-        ElectricGrinder,
-        ProMachine,
+        Interior2,
+        Interior3,
+        Decorations,
+        Garden,
+        RunningShoes,
+        ServingTray,
+        FastBrew,
+        FastGrind,
     }
 
     public class UpgradeDef
@@ -22,6 +28,7 @@ namespace Indigo.Shop
         public string Description;
         public int Price;
         public int LevelRequired;
+        public string Category;
     }
 
     public static class Upgrades
@@ -33,8 +40,14 @@ namespace Indigo.Shop
             new UpgradeDef { Id = UpgradeId.ReputationSign,   Name = "Reputation Sign",    Description = "Guests stay happy longer", Price = 75,  LevelRequired = 3 },
             new UpgradeDef { Id = UpgradeId.MarketingPosters, Name = "Marketing Posters",  Description = "One more guest at a time", Price = 120, LevelRequired = 5 },
             new UpgradeDef { Id = UpgradeId.MenuLatte,        Name = "Menu: Latte",        Description = "Adds Latte to the menu ($6)", Price = 45,  LevelRequired = 3 },
-            new UpgradeDef { Id = UpgradeId.ElectricGrinder,  Name = "Electric Grinder",   Description = "Grinding is 40% faster", Price = 40,  LevelRequired = 2 },
-            new UpgradeDef { Id = UpgradeId.ProMachine,       Name = "Pro Espresso Machine", Description = "Brewing is 40% faster", Price = 90,  LevelRequired = 4 },
+            new UpgradeDef { Id = UpgradeId.RunningShoes,     Name = "Running Shoes",      Description = "Walk and run faster", Price = 100, LevelRequired = 1 },
+            new UpgradeDef { Id = UpgradeId.ServingTray,      Name = "Serving Tray",       Description = "Carry several drinks at once", Price = 150, LevelRequired = 2 },
+            new UpgradeDef { Id = UpgradeId.FastGrind,        Name = "Turbo Grinder",      Description = "Grinding is twice as fast", Price = 200, LevelRequired = 3 },
+            new UpgradeDef { Id = UpgradeId.FastBrew,         Name = "Pro Espresso",       Description = "Brewing is twice as fast", Price = 250, LevelRequired = 3 },
+            new UpgradeDef { Id = UpgradeId.Interior2,        Name = "Expand: Interior 2", Description = "Opens a new room with more tables", Price = 200, LevelRequired = 2, Category = "EXPANSION" },
+            new UpgradeDef { Id = UpgradeId.Interior3,        Name = "Expand: Interior 3", Description = "Opens another room with more tables", Price = 200, LevelRequired = 2, Category = "EXPANSION" },
+            new UpgradeDef { Id = UpgradeId.Garden,           Name = "Open: Cozy Garden",  Description = "Opens the garden in front of the café", Price = 350, LevelRequired = 4, Category = "EXPANSION" },
+            new UpgradeDef { Id = UpgradeId.Decorations,      Name = "Cafe Decorations",   Description = "Plants and paintings around the café", Price = 400, LevelRequired = 5, Category = "VISUAL" },
         };
 
         private static readonly HashSet<UpgradeId> _owned = new HashSet<UpgradeId>();
@@ -98,8 +111,8 @@ namespace Indigo.Shop
             }
         }
 
-        public static float GrindTimeMultiplier() => IsOwned(UpgradeId.ElectricGrinder) ? 0.6f : 1f;
-        public static float BrewTimeMultiplier()  => IsOwned(UpgradeId.ProMachine) ? 0.6f : 1f;
+        public static float GrindTimeMultiplier() => IsOwned(UpgradeId.FastGrind) ? 0.5f : 1f;
+        public static float BrewTimeMultiplier()  => IsOwned(UpgradeId.FastBrew) ? 0.5f : 1f;
 
         public static IEnumerable<UpgradeId> Owned => _owned;
 

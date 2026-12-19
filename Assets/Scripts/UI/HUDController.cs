@@ -98,13 +98,15 @@ namespace Indigo.UI
 
         void HandlePrompt(string key, string text)
         {
-            if (string.IsNullOrEmpty(text))
+            // "Show key hints" off in Settings hides every world prompt
+            if (string.IsNullOrEmpty(text) || !Indigo.Settings.TutorialSettings.ShowTutorial)
             {
                 _promptPanel.gameObject.SetActive(false);
                 return;
             }
             _promptPanel.gameObject.SetActive(true);
-            _promptKeyLabel.text = string.IsNullOrEmpty(key) ? "E" : key;
+            _promptKey.gameObject.SetActive(key != ""); // "" = status text with no key (e.g. "Brewing...")
+            _promptKeyLabel.text = key ?? "E";
             float w = UIFactory.KeyCapWidth(_promptKeyLabel.text);
             _promptKeyLayout.preferredWidth = w;
             ((RectTransform)_promptKey.transform).sizeDelta = new Vector2(w, 36);

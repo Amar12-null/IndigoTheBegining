@@ -276,6 +276,102 @@ namespace Indigo.UI
             return toggle;
         }
 
+        // --- Helpers merged from main (Amar) ---
+        /// <summary>Adds a soft shadow under a text label (idempotent).</summary>
+        public static Shadow AddTextShadow(Text t, Vector2? offset = null, Color? color = null)
+        {
+            var sh = t.GetComponent<Shadow>();
+            if (sh == null) sh = t.gameObject.AddComponent<Shadow>();
+            sh.effectColor    = color  ?? UITheme.TextShadow;
+            sh.effectDistance = offset ?? new Vector2(1f, -1.5f);
+            sh.useGraphicAlpha = true;
+            return sh;
+        }
+
+        /// <summary>Applies a vertical colour gradient to a label (top → bottom).</summary>
+        public static void GradientLabel(Text t, Color top, Color bottom)
+        {
+            UIGradient.Apply(t, top, bottom);
+        }
+
+        /// <summary>Full-stretch gradient backdrop for menus/overlays.</summary>
+        public static GameObject GradientBackdrop(string name, Transform parent, Color top, Color bottom)
+        {
+            var go = Panel(name, parent, Color.white);
+            StretchToParent((RectTransform)go.transform);
+            UIGradient.Apply(go.GetComponent<Image>(), top, bottom);
+            return go;
+        }
+
+        /// <summary>Thin rounded outline drawn just behind a target rect.</summary>
+        public static GameObject AddStroke(RectTransform target, Color color, float thickness = 1.5f, int radius = 16)
+        {
+            var go = new GameObject("Stroke", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(target.parent, false);
+            go.transform.SetSiblingIndex(target.GetSiblingIndex());
+
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = target.anchorMin;
+            rt.anchorMax = target.anchorMax;
+            rt.pivot = target.pivot;
+            rt.sizeDelta = target.sizeDelta + new Vector2(thickness * 2f, thickness * 2f);
+            rt.anchoredPosition = target.anchoredPosition;
+
+            var img = go.GetComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            img.sprite = UIRounded.Sprite(radius);
+            img.type = Image.Type.Sliced;
+            return go;
+        }
+
+        /// <summary>Full-screen radial vignette overlay (darkens toward the edges).</summary>
+        public static GameObject AddVignette(Transform parent, float strength = 0.5f)
+        {
+            var go = new GameObject("Vignette", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(parent, false);
+            StretchToParent((RectTransform)go.transform);
+            var img = go.GetComponent<Image>();
+            img.sprite = VignetteSprite();
+            img.type = Image.Type.Simple;
+            img.color = new Color(0f, 0f, 0f, Mathf.Clamp01(strength));
+            img.raycastTarget = false;
+            return go;
+        }
+
+        static Sprite _vignette;
+        /// <summary>Procedurally generated radial alpha mask: clear centre → opaque corners.</summary>
+        public static Sprite VignetteSprite()
+        {
+            if (_vignette != null) return _vignette;
+
+            const int size = 256;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            var px = new Color32[size * size];
+            Vector2 c = new Vector2((size - 1) * 0.5f, (size - 1) * 0.5f);
+            float maxD = c.magnitude;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = (new Vector2(x, y) - c).magnitude / maxD;   // 0 centre … 1 corner
+                    float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.0f, d));
+                    px[y * size + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+
+            _vignette = UnityEngine.Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return _vignette;
+        }
+
+
         public static void StretchToParent(RectTransform rt)
         {
             rt.anchorMin = Vector2.zero;
