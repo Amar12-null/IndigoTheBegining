@@ -159,23 +159,24 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 134678890}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08d8a580bf3e4ac4e9cf1fd4edaa88a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThirdPersonCamera
   playerCamera: {fileID: 330585545}
   target: {fileID: 6677685799981581410}
+  playerBody: {fileID: 0}
+  headBone: {fileID: 0}
   mouseSensitivity: 3
   minY: -30
   maxY: 60
-  distance: 8
-  minDistance: 1.47
-  maxDistance: 10
-  zoomSpeed: 3
+  tpDistance: 6
   collisionLayers:
     serializedVersion: 2
     m_Bits: 0
+  firstPersonHeight: 2.8
+  isFirstPerson: 0
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -644,7 +645,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 837981874}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 25292e59299b6464fa6ec57418ab3716, type: 3}
   m_Name: 
@@ -653,15 +654,12 @@ MonoBehaviour:
   AllInOne: {fileID: 8257712406274145120}
   playerCamera: {fileID: 330585545}
   cameraPivot: {fileID: 134678891}
+  cameraScript: {fileID: 0}
   walkSpeed: 4
   runSpeed: 6
   jumpPower: 7
   gravity: 8
-  lookSpeed: 2
-  lookXLimit: 45
   defaultHeight: 3.5
-  crouchHeight: 1
-  crouchSpeed: 3
 --- !u!143 &837981877
 CharacterController:
   m_ObjectHideFlags: 0
@@ -2576,8 +2574,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f9526c770b478940b3ad3120c66de86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CoffeeMachineSlot
-  portafilterSlot: {fileID: 906022073}
   portafilter: {fileID: 7309702713908495901}
+  portafilterSlot: {fileID: 906022073}
+  cupSlots: []
+  playerHand: {fileID: 0}
+  brewTime: 3
 --- !u!65 &5646796339249635368
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3191,8 +3192,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PortafilterPickup
   handPoint: {fileID: 1095303549}
-  itemName: Portafilter
-  homePosition: {fileID: 0}
+  coffeeVisual: {fileID: 0}
+  isOnMachine: 0
+  isPickedUp: 0
   currentState: 0
 --- !u!4 &7400519857862610934
 Transform:
